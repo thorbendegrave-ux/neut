@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neut — C-Speed Language with Python Syntax & 3D Engine</title>
+    <style>
+        :root { --bg: #0d1117; --card: #161b22; --accent: #2ea043; --cyan: #58a6ff; --text: #c9d1d9; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; line-height: 1.6; }
+        header { text-align: center; padding: 80px 20px 50px; background: radial-gradient(circle at top, #1f2937 0%, var(--bg) 70%); }
+        h1 { font-size: 3.5rem; margin: 0; color: #fff; letter-spacing: -1px; }
+        .badge { background: #1f6feb33; color: var(--cyan); padding: 5px 14px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; border: 1px solid #1f6feb66; }
+        p.sub { font-size: 1.25rem; max-width: 650px; margin: 20px auto 35px; color: #8b949e; }
+        .install-box { background: var(--card); border: 1px solid #30363d; padding: 16px 24px; border-radius: 10px; display: inline-block; font-family: Consolas, monospace; color: #7ee787; font-size: 0.95rem; max-width: 90%; overflow-x: auto; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 50px; }
+        .card { background: var(--card); border: 1px solid #30363d; padding: 25px; border-radius: 12px; }
+        .card h3 { color: #fff; margin-top: 0; }
+        pre { background: #010409; border: 1px solid #30363d; padding: 20px; border-radius: 10px; overflow-x: auto; color: #e6edf3; font-family: Consolas, monospace; }
+        .kw { color: #ff7b72; } .fn { color: #d2a8ff; } .str { color: #a5d6ff; } .cm { color: #8b949e; }
+        footer { text-align: center; padding: 40px; border-top: 1px solid #21262d; color: #8b949e; font-size: 0.9rem; }
+        a { color: var(--cyan); text-decoration: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <span class="badge">v1.0.0 — C-Speed Native Compiler</span>
+        <h1>⚡ Neut</h1>
+        <p class="sub">Write code as clean as <strong>Python</strong>. Run it at <strong>100% C speed</strong>. Build 3D games out of the box.</p>
+        <div class="install-box">irm https://githubusercontent.com | iex</div>
+    </header>
+
+    <div class="container">
+        <div class="grid">
+            <div class="card">
+                <h3>🚀 1.00x C Speed</h3>
+                <p>Neut transpiles directly to optimized C and compiles with <code>-O3 -march=native</code> for zero runtime overhead.</p>
+            </div>
+            <div class="card">
+                <h3>🐍 Python-Like Syntax</h3>
+                <p>Indentation-based blocks, clean <code>def</code> functions, <code>for i in 0..10</code> loops, and zero semicolons.</p>
+            </div>
+            <div class="card">
+                <h3>🎮 Built-In 3D Engine</h3>
+                <p>Import the native Raylib-powered 3D voxel engine with <code>import 3d</code> and build 3D worlds in minutes.</p>
+            </div>
+        </div>
+
+        <h2>3D Voxel World in 15 Lines</h2>
+        <pre><span class="kw">import</span> 3d
+
+<span class="fn">window_3d</span> 1280, 720, <span class="str">"NeutCraft 3D"</span>
+<span class="fn">fps_mode</span>()
+
+<span class="kw">game_loop</span>:
+    <span class="fn">begin_3d</span> 110, 185, 255
+    <span class="fn">grid</span> 20, 1.0
+    <span class="fn">cube</span> 0, 0.5, 0, 1.0, 1.0, 1.0, 46, 204, 113
+    <span class="fn">end_3d</span></pre>
+    </div>
+
+    <footer>
+        Created by Thorben Degrave · Open Source under MIT License · <a href="https://github.com">View on GitHub</a>
+    </footer>
+</body>
+</html>
