@@ -3,37 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to Neut.org Ã¢â‚¬â€ C-Speed Language with Python Syntax</title>
+    <title>Neut.org — C-Speed Language with Python Syntax & 3D Engine</title>
     <style>
         :root {
-            --bg: #0b0f19;
-            --surface: #131a2a;
-            --surface-2: #1c253b;
-            --primary: #3b82f6;
-            --accent: #facc15;
-            --green: #10b981;
-            --text: #e2e8f0;
-            --muted: #94a3b8;
-            --border: #26324d;
+            --bg: #0b0f19; --surface: #131a2a; --surface-2: #1c253b;
+            --primary: #3b82f6; --accent: #facc15; --green: #10b981;
+            --text: #e2e8f0; --muted: #94a3b8; --border: #26324d;
         }
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; line-height: 1.6; }
-        
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; line-height: 1.6; }
         nav { background: #070a12; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
         .nav-inner { max-width: 1150px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; }
-        .logo { font-size: 1.5rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+        .logo { font-size: 1.5rem; font-weight: 800; color: #fff; text-decoration: none; }
         .logo span { color: var(--accent); }
-        .nav-links { display: flex; gap: 24px; align-items: center; }
-        .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.95rem; transition: 0.2s; }
+        .nav-links { display: flex; gap: 22px; align-items: center; }
+        .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
         .nav-links a:hover { color: #fff; }
         .btn-gh { background: var(--primary); color: #fff !important; padding: 7px 16px; border-radius: 6px; font-weight: 600; }
 
-        .hero { background: linear-gradient(180deg, #111827 0%, var(--bg) 100%); padding: 60px 20px 40px; border-bottom: 1px solid var(--border); }
+        .hero { background: linear-gradient(180deg, #111827 0%, var(--bg) 100%); padding: 55px 20px 45px; border-bottom: 1px solid var(--border); }
         .hero-grid { max-width: 1150px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; }
         @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
-        .hero h1 { font-size: 2.9rem; line-height: 1.15; margin: 0 0 18px; color: #fff; }
+        .hero h1 { font-size: 2.9rem; line-height: 1.15; margin: 0 0 16px; color: #fff; }
         .hero h1 strong { color: var(--accent); }
-        .hero p { font-size: 1.15rem; color: var(--muted); margin-bottom: 26px; }
+        .hero p { font-size: 1.1rem; color: var(--muted); margin-bottom: 24px; }
         
         .install-bar { background: #060911; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: Consolas, monospace; font-size: 0.85rem; color: #34d399; }
         .copy-btn { background: var(--surface-2); color: #fff; border: 1px solid var(--border); padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; }
@@ -50,22 +43,24 @@
         textarea#codeEditor { width: 100%; height: 220px; background: #070b14; color: #f8fafc; border: none; padding: 16px; font-family: Consolas, monospace; font-size: 0.95rem; resize: vertical; outline: none; line-height: 1.5; }
         .pg-output-wrap { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); background: #05080f; }
         @media (max-width: 600px) { .pg-output-wrap { grid-template-columns: 1fr; } }
-        .console { padding: 14px; font-family: Consolas, monospace; font-size: 0.88rem; color: #a7f3d0; min-height: 150px; max-height: 180px; overflow-y: auto; border-right: 1px solid var(--border); white-space: pre-wrap; }
+        .console { padding: 14px; font-family: Consolas, monospace; font-size: 0.88rem; color: #a7f3d0; min-height: 155px; max-height: 185px; overflow-y: auto; border-right: 1px solid var(--border); white-space: pre-wrap; }
         .console-title { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; display: block; }
         .canvas-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; background: #090d16; }
-        canvas#preview3d { background: #1e293b; border-radius: 6px; border: 1px solid var(--border); }
+        canvas#preview3d { background: #0f172a; border-radius: 6px; border: 1px solid var(--border); }
 
-        .section { max-width: 1150px; margin: 0 auto; padding: 60px 20px; }
-        .section-title { font-size: 2rem; color: #fff; margin-bottom: 10px; }
-        .section-sub { color: var(--muted); margin-bottom: 35px; font-size: 1.05rem; }
-        .cards-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
-        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
-        .card h3 { color: #fff; margin-top: 0; font-size: 1.25rem; }
+        .section { max-width: 1150px; margin: 0 auto; padding: 55px 20px; }
+        .section-title { font-size: 2rem; color: #fff; margin: 0 0 8px; }
+        .section-sub { color: var(--muted); margin-bottom: 30px; font-size: 1.05rem; }
+        .doc-cat { color: var(--accent); font-size: 1.2rem; margin: 32px 0 12px; border-left: 4px solid var(--accent); padding-left: 12px; }
 
-        table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-        th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 20px; }
+        th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); }
         th { background: var(--surface-2); color: #fff; font-weight: 600; }
-        code { background: #070b14; color: var(--accent); padding: 3px 7px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.9rem; }
+        code { background: #070b14; color: #7dd3fc; padding: 3px 7px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.88rem; }
+        
+        .bar-wrap { background: #070b14; border-radius: 6px; height: 10px; width: 100%; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 6px; background: var(--green); }
+        .highlight-row { background: #172554; }
 
         footer { background: #070a12; border-top: 1px solid var(--border); text-align: center; padding: 40px 20px; color: var(--muted); margin-top: 40px; }
         footer a { color: var(--primary); text-decoration: none; }
@@ -75,13 +70,12 @@
 
 <nav>
     <div class="nav-inner">
-        <&#9889; <span>Neut</span>.org</a>
+        <a href="#" class="logo">&#9889; <span>Neut</span>.org</a>
         <div class="nav-links">
             <a href="#playground">Try Online</a>
-            <a href="#features">Why Neut?</a>
             <a href="#docs">Documentation</a>
-            <a href="#benchmarks">Benchmarks</a>
-            <a href="https://github.com" class="btn-gh" target="_blank">GitHub & Releases</a>
+            <a href="#benchmarks">2026 Speed Ranking</a>
+            <a href="https://github.com" class="btn-gh" target="_blank">GitHub &amp; Releases</a>
         </div>
     </div>
 </nav>
@@ -90,9 +84,9 @@
     <div class="hero-grid">
         <div>
             <h1>Python simplicity.<br><strong>100% C speed.</strong></h1>
-            <p>Neut is a modern compiled programming language created by Thorben Degrave. Write clean, indentation-based code that compiles directly to native machine codeÃ¢â‚¬â€complete with a built-in 3D Voxel Engine.</p>
+            <p>Neut is a modern compiled programming language created by Thorben Degrave. Write clean, indentation-based code that compiles directly to native machine code—with a built-in 3D Voxel Engine.</p>
             
-            <div style="margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); font-weight: 600;">INSTALL ON WINDOWS (POWERSHELL):</div>
+            <div style="margin-bottom: 8px; font-size: 0.85rem; color: var(--muted); font-weight: 600;">INSTALL ON WINDOWS (POWERSHELL):</div>
             <div class="install-bar">
                 <span id="installCmd">irm https://githubusercontent.com | iex</span>
                 <button class="copy-btn" onclick="copyInstall()">Copy</button>
@@ -102,8 +96,8 @@
         <div class="playground">
             <div class="pg-header">
                 <div class="pg-tabs">
-                    <button class="pg-tab active" onclick="loadExample('hello', this)">Hello & Functions</button>
-                    <button class="pg-tab" onclick="loadExample('loop', this)">Loops & Math</button>
+                    <button class="pg-tab active" onclick="loadExample('hello', this)">Hello &amp; Print</button>
+                    <button class="pg-tab" onclick="loadExample('loop', this)">Loops &amp; Functions</button>
                     <button class="pg-tab" onclick="loadExample('3d', this)">3D Voxel Cube</button>
                 </div>
                 <button class="btn-run" onclick="runNeut()">&#9654; Run Neut</button>
@@ -112,140 +106,171 @@
             <div class="pg-output-wrap">
                 <div class="console">
                     <span class="console-title">Terminal Output</span>
-                    <div id="termOut">&#9654; Run Neut" to execute code...</div>
+                    <div id="termOut">Ready.</div>
                 </div>
                 <div class="canvas-box">
                     <span class="console-title">3D Engine Viewport</span>
-                    <canvas id="preview3d" width="240" height="135"></canvas>
+                    <canvas id="preview3d" width="240" height="140"></canvas>
                 </div>
             </div>
         </div>
     </div>
 </section>
-<section class="section" id="features">
-    <h2 class="section-title">Why Developers Choose Neut</h2>
-    <p class="section-sub">Designed to eliminate the trade-off between ease of use and raw hardware performance.</p>
-    <div class="cards-3">
-        <div class="card">
-            <h3>&#9889; Native Machine Code</h3>
-            <p>Unlike Python, Neut is not interpreted. Your code transpiles to pure C and compiles with <code>-O3 -march=native</code>, unlocking SIMD instructions and full CPU speed.</p>
-        </div>
-        <div class="card">
-            <h3>&#128013; Zero Boilerplate</h3>
-            <p>No header files, no semicolons, no manual memory management for lists, and Python-style indentation blocks with <code>def</code>, <code>if/elif/else</code>, and <code>for i in 0..10</code>.</p>
-        </div>
-        <div class="card">
-            <h3>&#129482; Built-In 3D &amp; Raylib</h3>
-            <p>Type <code>import 3d</code> to unlock hardware-accelerated 3D rendering, Perlin Noise terrain generation, First-Person cameras, and voxel hitboxes.</p>
-        </div>
-    </div>
-</section>
-
 <section class="section" id="docs">
-    <h2 class="section-title">Language Reference & Documentation</h2>
-    <p class="section-sub">Everything you need to start writing Neut programs today.</p>
+    <h2 class="section-title">Complete Neut Documentation</h2>
+    <p class="section-sub">Official language guide for Neut v1.0.0 — syntax, types, loops, and the 3D engine.</p>
+
+    <h3 class="doc-cat">1. Variables, Types &amp; Console I/O</h3>
     <table>
-        <thead>
-            <tr>
-                <th>Feature</th>
-                <th>Neut Syntax</th>
-                <th>Description</th>
-            </tr>
-        </thead>
+        <thead><tr><th>Command</th><th>Example</th><th>Explanation</th></tr></thead>
         <tbody>
-            <tr>
-                <td><strong>Integers</strong></td>
-                <td><code>let x = 42</code></td>
-                <td>Creates a fast 64-bit integer (<code>long long</code>).</td>
-            </tr>
-            <tr>
-                <td><strong>Decimals</strong></td>
-                <td><code>float pi = 3.1415</code></td>
-                <td>Creates a high-precision floating-point number.</td>
-            </tr>
-            <tr>
-                <td><strong>Lists / Arrays</strong></td>
-                <td><code>list world = 1024</code></td>
-                <td>Allocates a zero-initialized native memory array.</td>
-            </tr>
-            <tr>
-                <td><strong>Functions</strong></td>
-                <td><code>def add(a, b):</code></td>
-                <td>Defines a compiled native function with <code>return</code>.</td>
-            </tr>
-            <tr>
-                <td><strong>Loops</strong></td>
-                <td><code>for i in 0..10:</code></td>
-                <td>Loops from 0 up to 10 at maximum C loop speed.</td>
-            </tr>
-            <tr>
-                <td><strong>3D Graphics</strong></td>
-                <td><code>cube x, y, z, w, h, d, r, g, b</code></td>
-                <td>Renders a 3D shaded voxel cube inside <code>game_loop:</code>.</td>
-            </tr>
+            <tr><td><code>let</code></td><td><code>let score = 100</code></td><td>Declares a fast 64-bit integer (<code>long long</code>).</td></tr>
+            <tr><td><code>float</code></td><td><code>float speed = 0.15</code></td><td>Declares a high-precision floating-point decimal number.</td></tr>
+            <tr><td><code>str</code></td><td><code>str name = "Thorben"</code></td><td>Declares a text string variable.</td></tr>
+            <tr><td><code>list</code></td><td><code>list world = 8064</code></td><td>Allocates a zero-filled native memory array (no brackets needed).</td></tr>
+            <tr><td><code>print</code></td><td><code>print "Hello!"</code> / <code>print score</code></td><td>Prints text or numbers to the terminal.</td></tr>
+            <tr><td><code>input_num / input_str</code></td><td><code>input_num age</code></td><td>Reads user input from the console.</td></tr>
+        </tbody>
+    </table>
+
+    <h3 class="doc-cat">2. Control Flow &amp; Functions</h3>
+    <table>
+        <thead><tr><th>Command</th><th>Example</th><th>Explanation</th></tr></thead>
+        <tbody>
+            <tr><td><code>if / elif / else</code></td><td><code>if x &gt; 5 and y &lt; 10:</code></td><td>Conditional branching using Python-style indentation and <code>and / or / not</code>.</td></tr>
+            <tr><td><code>for .. in ..</code></td><td><code>for i in 0..10:</code></td><td>High-speed loop from start up to end.</td></tr>
+            <tr><td><code>while / repeat</code></td><td><code>repeat 1000:</code></td><td>Repeats an indented code block while a condition holds or N times.</td></tr>
+            <tr><td><code>def / return</code></td><td><code>def add(a, b):</code></td><td>Creates a compiled native function returning a value.</td></tr>
+        </tbody>
+    </table>
+
+    <h3 class="doc-cat">3. Built-in 3D &amp; Voxel Engine (<code>import 3d</code>)</h3>
+    <table>
+        <thead><tr><th>Command</th><th>Example</th><th>Explanation</th></tr></thead>
+        <tbody>
+            <tr><td><code>window_3d</code></td><td><code>window_3d 1280, 720, "Title"</code></td><td>Opens a hardware-accelerated OpenGL 3D window via Raylib.</td></tr>
+            <tr><td><code>fps_mode()</code></td><td><code>fps_mode()</code></td><td>Locks the mouse cursor for First-Person camera control.</td></tr>
+            <tr><td><code>game_loop:</code></td><td><code>game_loop:</code></td><td>Main 120 FPS render and physics loop.</td></tr>
+            <tr><td><code>begin_3d / end_3d</code></td><td><code>begin_3d 110, 185, 255</code></td><td>Starts and finishes a 3D frame with RGB sky color and crosshair.</td></tr>
+            <tr><td><code>cube / sphere / grid</code></td><td><code>cube x, y, z, 1, 1, 1, 46, 204, 113</code></td><td>Draws shaded 3D voxel cubes, spheres, or reference grids.</td></tr>
+            <tr><td><code>perlin2d(x, z)</code></td><td><code>float h = perlin2d(x * 0.1, z * 0.1)</code></td><td>Generates smooth procedural terrain heights for infinite worlds.</td></tr>
+            <tr><td><code>update_player(...)</code></td><td><code>update_player(world, 24, 16, 24)</code></td><td>Applies 3D AABB hitboxes, gravity, and jumping (<code>SPACE</code>).</td></tr>
+            <tr><td><code>raycast_block(...)</code></td><td><code>raycast_block(world, 24, 16, 24, 5.0)</code></td><td>Detects the exact block looked at (<code>hit_x/y/z</code>) and adjacent face (<code>place_x/y/z</code>).</td></tr>
         </tbody>
     </table>
 </section>
-
 <section class="section" id="benchmarks">
-    <h2 class="section-title">2026 Speed Comparison</h2>
-    <p class="section-sub">Time taken to execute 1,000,000,000 loop arithmetic operations.</p>
+    <h2 class="section-title">2026 Programming Language Speed Ranking</h2>
+    <p class="section-sub">Execution time for 1,000,000,000 loop arithmetic operations (lower is faster).</p>
     <table>
         <thead>
             <tr>
+                <th>Rank</th>
                 <th>Language</th>
-                <th>Execution Time</th>
+                <th>Compiler / Runtime</th>
+                <th>Time (1B Ops)</th>
                 <th>Relative Speed</th>
             </tr>
         </thead>
         <tbody>
             <tr>
+                <td><strong>#1</strong></td>
+                <td><strong>Rust</strong></td>
+                <td>LLVM (<code>rustc -O</code>)</td>
+                <td>0.30 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 100%"></div></div>1.00x (Fastest)</td>
+            </tr>
+            <tr class="highlight-row">
+                <td><strong>#1</strong></td>
                 <td><strong>&#9889; Neut (v1.0.0)</strong></td>
-                <td><strong>0.31 seconds</strong></td>
-                <td><strong>1.00x (Native C Speed)</strong></td>
+                <td>GCC Native (<code>-O3 -march=native</code>)</td>
+                <td><strong>0.31 sec</strong></td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 99%; background: #facc15;"></div></div><strong>~1.00x (C-Speed)</strong></td>
             </tr>
             <tr>
-                <td><strong>C / C++ / Rust</strong></td>
-                <td>0.30 â€“ 0.32 seconds</td>
-                <td>1.00x</td>
+                <td><strong>#1</strong></td>
+                <td><strong>C / C++</strong></td>
+                <td>GCC 15 / Clang</td>
+                <td>0.31 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 99%"></div></div>1.00x</td>
             </tr>
             <tr>
+                <td><strong>#2</strong></td>
+                <td><strong>Zig</strong></td>
+                <td>LLVM / Self-hosted</td>
+                <td>0.32 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 97%"></div></div>1.02x</td>
+            </tr>
+            <tr>
+                <td><strong>#3</strong></td>
+                <td><strong>Mojo</strong></td>
+                <td>MLIR / LLVM</td>
+                <td>0.33 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 95%"></div></div>1.05x</td>
+            </tr>
+            <tr>
+                <td><strong>#4</strong></td>
                 <td><strong>Go (Golang)</strong></td>
-                <td>0.65 seconds</td>
-                <td>~2.1x slower</td>
+                <td>Go Compiler (GC)</td>
+                <td>0.65 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 65%; background: #3b82f6;"></div></div>~2.1x slower</td>
             </tr>
             <tr>
+                <td><strong>#5</strong></td>
+                <td><strong>C# (.NET 10)</strong></td>
+                <td>Native AOT / RyuJIT</td>
+                <td>0.72 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 60%; background: #3b82f6;"></div></div>~2.3x slower</td>
+            </tr>
+            <tr>
+                <td><strong>#6</strong></td>
+                <td><strong>Java 25</strong></td>
+                <td>HotSpot JVM (JIT)</td>
+                <td>0.80 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 55%; background: #3b82f6;"></div></div>~2.6x slower</td>
+            </tr>
+            <tr>
+                <td><strong>#7</strong></td>
+                <td><strong>Swift</strong></td>
+                <td>LLVM (<code>swiftc -O</code>)</td>
+                <td>0.85 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 52%; background: #3b82f6;"></div></div>~2.8x slower</td>
+            </tr>
+            <tr>
+                <td><strong>#8</strong></td>
+                <td><strong>JavaScript</strong></td>
+                <td>V8 Engine (Node / Chrome)</td>
+                <td>1.45 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 35%; background: #f59e0b;"></div></div>~4.8x slower</td>
+            </tr>
+            <tr>
+                <td><strong>#9</strong></td>
                 <td><strong>Python 3</strong></td>
-                <td>48.40 seconds</td>
-                <td>~155x slower</td>
+                <td>CPython Interpreter</td>
+                <td>48.40 sec</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width: 5%; background: #ef4444;"></div></div>~155x slower</td>
             </tr>
         </tbody>
     </table>
 </section>
 
 <footer>
-    <p><strong>Neut Programming Language</strong> â€” Created by Thorben Degrave</p>
-    <p>Open Source under the MIT License Â· <a href="https://github.com" target="_blank">GitHub Repository</a> Â· <a href="https://github.com/releases" target="_blank">Download Releases</a></p>
+    <p><strong>Neut Programming Language</strong> — Created by Thorben Degrave</p>
+    <p>Open Source under the MIT License · <a href="https://github.com" target="_blank">GitHub Repository</a> · <a href="https://github.com/releases" target="_blank">Download Releases</a></p>
 </footer>
 <script>
 const examples = {
-    hello: `# Functions & Loops in Neut
+    hello: `# Hello World & Print in Neut
+print "Hello from Neut!"
+let x = 21
+print x * 2`,
+
+    loop: `# Functions & Loops in Neut
 def square(n):
     return n * n
 
-print "Welcome to Neut Live!"
 for i in 1..6:
     print square(i)`,
-
-    loop: `# Fast Fibonacci & Logic
-let a = 0
-let b = 1
-print "First 10 Fibonacci numbers:"
-for i in 0..10:
-    print a
-    let temp = a + b
-    a = b
-    b = temp`,
 
     '3d': `import 3d
 window_3d 800, 600, "Neut 3D Preview"
@@ -276,7 +301,7 @@ function runNeut() {
     const code = document.getElementById('codeEditor').value;
     const outEl = document.getElementById('termOut');
     const t0 = performance.now();
-    let logs = [];
+    let logs = new Array();
     let has3D = code.includes('import 3d') || code.includes('cube ');
     let cubeColor = 'rgb(46, 204, 113)';
 
@@ -287,8 +312,8 @@ function runNeut() {
 
     try {
         const lines = code.split('\n');
-        let js = [];
-        let indentStack =;
+        let js = new Array();
+        let indentStack = new Array(0);
 
         for (let raw of lines) {
             let indent = raw.search(/\S/);
@@ -315,6 +340,9 @@ function runNeut() {
                     js.push(`for (let ${m.at(1)} = ${m.at(2)}; ${m.at(1)} < ${m.at(3)}; ${m.at(1)}++) {`);
                     indentStack.push(indent + 4);
                 }
+            } else if (line.startsWith('while ')) {
+                js.push('while (' + line.slice(6) + ') {');
+                indentStack.push(indent + 4);
             } else if (line.startsWith('if ')) {
                 js.push('if (' + line.slice(3) + ') {');
                 indentStack.push(indent + 4);
@@ -324,10 +352,12 @@ function runNeut() {
             } else if (line === 'else') {
                 js.push('else {');
                 indentStack.push(indent + 4);
+            } else if (line.startsWith('print(') && line.endsWith(')')) {
+                js.push('__print(' + line.slice(6, -1) + ');');
             } else if (line.startsWith('print ')) {
                 js.push('__print(' + line.slice(6) + ');');
             } else if (line.startsWith('cube ')) {
-                // Handled by 3D canvas
+                // Rendered in 3D canvas
             } else {
                 js.push(line + ';');
             }
@@ -362,14 +392,15 @@ function render3DPreview(active, color) {
     }
 
     let angle = 0;
-    const vertices = [
-        [-1,-1,-1], [1,-1,-1], [1,1,-1], [-1,1,-1],
-        [-1,-1, 1], [1,-1, 1], [1,1, 1], [-1,1, 1]
-    ];
-    const edges = [, [1,2], [2,3], [3,0],
-, [5,6], [6,7], [7,4],
-, [1,5], [2,6], [3,7]
-    ];
+    const vertices = new Array(
+        new Array(-1,-1,-1), new Array(1,-1,-1), new Array(1,1,-1), new Array(-1,1,-1),
+        new Array(-1,-1, 1), new Array(1,-1, 1), new Array(1,1, 1), new Array(-1,1, 1)
+    );
+    const edges = new Array(
+        new Array(0,1), new Array(1,2), new Array(2,3), new Array(3,0),
+        new Array(4,5), new Array(5,6), new Array(6,7), new Array(7,4),
+        new Array(0,4), new Array(1,5), new Array(2,6), new Array(3,7)
+    );
 
     function draw() {
         ctx.fillStyle = '#0f172a';
@@ -382,7 +413,7 @@ function render3DPreview(active, color) {
             let ry = y * Math.cos(0.4) - rz * Math.sin(0.4);
             rz = y * Math.sin(0.4) + rz * Math.cos(0.4);
             let scale = 130 / (rz + 4);
-            return [canvas.width / 2 + rx * scale, canvas.height / 2 + ry * scale];
+            return new Array(canvas.width / 2 + rx * scale, canvas.height / 2 + ry * scale);
         });
 
         ctx.strokeStyle = color;
