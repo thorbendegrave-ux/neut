@@ -1,0 +1,7 @@
+# My first Neut program
+def double_num(x):
+    return x * 2
+
+print "Welcome to Neut!"
+for i in 1..6:
+    print double_num(i)

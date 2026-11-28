@@ -1,0 +1,162 @@
+import 3d
+
+window_3d 1280, 720, "NeutCraft 3D - Infinite World"
+fps_mode()
+
+# Local loaded area around the player: 24 x 16 x 24 = 9216 blocks
+list world = 9216
+
+# Memory for placed and broken blocks (max 4096 edits)
+list edit_x = 4096
+list edit_y = 4096
+list edit_z = 4096
+list edit_b = 4096
+let edit_count = 0
+
+def idx(x, y, z):
+    return (y * 576) + (z * 24) + x
+
+# World offset (tracks position in the infinite world)
+let off_x = 0
+let off_z = 0
+let needs_gen = 1
+let selected_block = 1
+
+game_loop:
+    # 1. Check if the player walked far enough to stream new terrain
+    if _cam.position.x >= 15.0 or _cam.position.x < 9.0 or _cam.position.z >= 15.0 or _cam.position.z < 9.0:
+        let shift_x = floor(_cam.position.x - 12.0)
+        let shift_z = floor(_cam.position.z - 12.0)
+
+        # Seamlessly shift camera and target back toward the center
+        _cam.position.x = _cam.position.x - shift_x
+        _cam.target.x = _cam.target.x - shift_x
+        _cam.position.z = _cam.position.z - shift_z
+        _cam.target.z = _cam.target.z - shift_z
+
+        off_x = off_x + shift_x
+        off_z = off_z + shift_z
+        needs_gen = 1
+
+    # 2. Generate the new infinite terrain chunk using Perlin Noise
+    if needs_gen == 1:
+        for i in 0..9216:
+            world[i] = 0
+
+        for x in 0..24:
+            for z in 0..24:
+                let wx = x + off_x
+                let wz = z + off_z
+
+                # Combine two octaves of Perlin Noise for hills and plains
+                float n1 = perlin2d(wx * 0.08, wz * 0.08)
+                float n2 = perlin2d(wx * 0.22, wz * 0.22) * 0.3
+                let height = 2 + ((n1 + n2) * 6)
+                if height > 11:
+                    height = 11
+
+                for y in 0..height:
+                    if y == height - 1:
+                        world[idx(x, y, z)] = 1
+                    elif y >= height - 3:
+                        world[idx(x, y, z)] = 3
+                    else:
+                        world[idx(x, y, z)] = 2
+
+                # Place deterministic trees at fixed coordinates
+                if x > 1 and x < 22 and z > 1 and z < 22 and height < 10:
+                    if _hash(wx, wz) > 0.978:
+                        world[idx(x, height, z)] = 3
+                        world[idx(x, height + 1, z)] = 3
+                        world[idx(x, height + 2, z)] = 3
+                        for bx in (x - 1)..(x + 2):
+                            for bz in (z - 1)..(z + 2):
+                                world[idx(bx, height + 2, bz)] = 5
+                        world[idx(x, height + 3, z)] = 5
+
+        # Restore previously placed or broken blocks inside this chunk
+        for e in 0..edit_count:
+            let lx = edit_x[e] - off_x
+            let ly = edit_y[e]
+            let lz = edit_z[e] - off_z
+            if lx >= 0 and lx < 24 and ly >= 0 and ly < 16 and lz >= 0 and lz < 24:
+                world[idx(lx, ly, lz)] = edit_b[e]
+
+        needs_gen = 0
+
+    # 3. Update player physics, hitboxes, gravity, and jumping
+    update_player(world, 24, 16, 24)
+
+    # Select block type with keys 1 to 4
+    if IsKeyPressed(KEY_ONE):
+        selected_block = 1
+    if IsKeyPressed(KEY_TWO):
+        selected_block = 2
+    if IsKeyPressed(KEY_THREE):
+        selected_block = 3
+    if IsKeyPressed(KEY_FOUR):
+        selected_block = 4
+
+    # 4. Raycast for breaking and placing blocks (no floating air blocks)
+    raycast_block(world, 24, 16, 24, 5.0)
+
+    if hit_found() == 1:
+        let hx = hit_x()
+        let hy = hit_y()
+        let hz = hit_z()
+
+        # Break block (Left Click) and save to memory
+        if IsMouseButtonPressed(MOUSE_BUTTON_LEFT):
+            world[idx(hx, hy, hz)] = 0
+            if edit_count < 4096:
+                edit_x[edit_count] = hx + off_x
+                edit_y[edit_count] = hy
+                edit_z[edit_count] = hz + off_z
+                edit_b[edit_count] = 0
+                edit_count = edit_count + 1
+
+        # Place block (Right Click) and save to memory
+        if IsMouseButtonPressed(MOUSE_BUTTON_RIGHT):
+            let px = place_x()
+            let py = place_y()
+            let pz = place_z()
+            if px >= 0 and px < 24 and py >= 0 and py < 16 and pz >= 0 and pz < 24:
+                if player_inside(px, py, pz) == 0:
+                    world[idx(px, py, pz)] = selected_block
+                    if edit_count < 4096:
+                        edit_x[edit_count] = px + off_x
+                        edit_y[edit_count] = py
+                        edit_z[edit_count] = pz + off_z
+                        edit_b[edit_count] = selected_block
+                        edit_count = edit_count + 1
+
+    # 5. Render at 120 FPS
+    begin_3d 110, 185, 255
+
+    for y in 0..16:
+        for z in 0..24:
+            for x in 0..24:
+                let block = world[idx(x, y, z)]
+                if block > 0:
+                    # Occlusion culling: skip hidden underground blocks for higher FPS
+                    let visible = 1
+                    if x > 0 and x < 23 and y > 0 and y < 15 and z > 0 and z < 23:
+                        if world[idx(x+1,y,z)] > 0 and world[idx(x-1,y,z)] > 0 and world[idx(x,y+1,z)] > 0 and world[idx(x,y-1,z)] > 0 and world[idx(x,y,z+1)] > 0 and world[idx(x,y,z-1)] > 0:
+                            visible = 0
+
+                    if visible == 1:
+                        if block == 1:
+                            cube x, y, z, 1.0, 1.0, 1.0, 46, 204, 113
+                        elif block == 2:
+                            cube x, y, z, 1.0, 1.0, 1.0, 149, 165, 166
+                        elif block == 3:
+                            cube x, y, z, 1.0, 1.0, 1.0, 139, 90, 43
+                        elif block == 4:
+                            cube x, y, z, 1.0, 1.0, 1.0, 241, 196, 15
+                        elif block == 5:
+                            cube x, y, z, 1.0, 1.0, 1.0, 39, 174, 96
+
+    if hit_found() == 1:
+        DrawCubeWires((Vector3){hit_x(), hit_y(), hit_z()}, 1.03, 1.03, 1.03, WHITE)
+
+    end_3d

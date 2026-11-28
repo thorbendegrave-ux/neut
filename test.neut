@@ -1,0 +1,162 @@
+import 3d
+
+window_3d 1280, 720, "NeutCraft 3D - Infinite World"
+fps_mode()
+
+# Lokaal laadgebied rondom de speler: 24 x 16 x 24 = 9216 blokken
+list wereld = 9216
+
+# Geheugen voor jouw gebouwde en gesloopte blokken (max 4096 aanpassingen)
+list edit_x = 4096
+list edit_y = 4096
+list edit_z = 4096
+list edit_b = 4096
+let aantal_edits = 0
+
+def idx(x, y, z):
+    return (y * 576) + (z * 24) + x
+
+# Wereld-offset (houdt bij waar je bent in de oneindige wereld)
+let off_x = 0
+let off_z = 0
+let moet_genereren = 1
+let gekozen_blok = 1
+
+game_loop:
+    # 1. Check of de speler ver genoeg gelopen is om nieuwe stukken wereld te laden
+    if _cam.position.x >= 15.0 or _cam.position.x < 9.0 or _cam.position.z >= 15.0 or _cam.position.z < 9.0:
+        let shift_x = floor(_cam.position.x - 12.0)
+        let shift_z = floor(_cam.position.z - 12.0)
+
+        # Verschuif camera en kijkpunt naadloos terug naar het midden
+        _cam.position.x = _cam.position.x - shift_x
+        _cam.target.x = _cam.target.x - shift_x
+        _cam.position.z = _cam.position.z - shift_z
+        _cam.target.z = _cam.target.z - shift_z
+
+        off_x = off_x + shift_x
+        off_z = off_z + shift_z
+        moet_genereren = 1
+
+    # 2. Genereer het nieuwe stuk oneindige wereld met Perlin Noise
+    if moet_genereren == 1:
+        for i in 0..9216:
+            wereld[i] = 0
+
+        for x in 0..24:
+            for z in 0..24:
+                let wx = x + off_x
+                let wz = z + off_z
+
+                # Combineer twee lagen Perlin Noise voor mooie heuvels en vlaktes
+                float n1 = perlin2d(wx * 0.08, wz * 0.08)
+                float n2 = perlin2d(wx * 0.22, wz * 0.22) * 0.3
+                let hoogte = 2 + ((n1 + n2) * 6)
+                if hoogte > 11:
+                    hoogte = 11
+
+                for y in 0..hoogte:
+                    if y == hoogte - 1:
+                        wereld[idx(x, y, z)] = 1
+                    elif y >= hoogte - 3:
+                        wereld[idx(x, y, z)] = 3
+                    else:
+                        wereld[idx(x, y, z)] = 2
+
+                # Plaats deterministische bomen op vaste plekken in de oneindige wereld
+                if x > 1 and x < 22 and z > 1 and z < 22 and hoogte < 10:
+                    if _hash(wx, wz) > 0.978:
+                        wereld[idx(x, hoogte, z)] = 3
+                        wereld[idx(x, hoogte + 1, z)] = 3
+                        wereld[idx(x, hoogte + 2, z)] = 3
+                        for bx in (x - 1)..(x + 2):
+                            for bz in (z - 1)..(z + 2):
+                                wereld[idx(bx, hoogte + 2, bz)] = 5
+                        wereld[idx(x, hoogte + 3, z)] = 5
+
+        # Zet jouw eerdere gebouwde/gesloopte blokken terug als ze in dit gebied liggen
+        for e in 0..aantal_edits:
+            let lx = edit_x[e] - off_x
+            let ly = edit_y[e]
+            let lz = edit_z[e] - off_z
+            if lx >= 0 and lx < 24 and ly >= 0 and ly < 16 and lz >= 0 and lz < 24:
+                wereld[idx(lx, ly, lz)] = edit_b[e]
+
+        moet_genereren = 0
+
+    # 3. Beweeg speler met hitboxes, zwaartekracht en springen
+    update_player(wereld, 24, 16, 24)
+
+    # Kies bloktype met toetsen 1 t/m 4
+    if IsKeyPressed(KEY_ONE):
+        gekozen_blok = 1
+    if IsKeyPressed(KEY_TWO):
+        gekozen_blok = 2
+    if IsKeyPressed(KEY_THREE):
+        gekozen_blok = 3
+    if IsKeyPressed(KEY_FOUR):
+        gekozen_blok = 4
+
+    # 4. Raycast voor bouwen en slopen (geen lucht!)
+    raycast_block(wereld, 24, 16, 24, 5.0)
+
+    if hit_found() == 1:
+        let hx = hit_x()
+        let hy = hit_y()
+        let hz = hit_z()
+
+        # Slopen (Linkermuisknop) + opslaan in geheugen
+        if IsMouseButtonPressed(MOUSE_BUTTON_LEFT):
+            wereld[idx(hx, hy, hz)] = 0
+            if aantal_edits < 4096:
+                edit_x[aantal_edits] = hx + off_x
+                edit_y[aantal_edits] = hy
+                edit_z[aantal_edits] = hz + off_z
+                edit_b[aantal_edits] = 0
+                aantal_edits = aantal_edits + 1
+
+        # Bouwen (Rechtermuisknop) + opslaan in geheugen
+        if IsMouseButtonPressed(MOUSE_BUTTON_RIGHT):
+            let px = place_x()
+            let py = place_y()
+            let pz = place_z()
+            if px >= 0 and px < 24 and py >= 0 and py < 16 and pz >= 0 and pz < 24:
+                if player_inside(px, py, pz) == 0:
+                    wereld[idx(px, py, pz)] = gekozen_blok
+                    if aantal_edits < 4096:
+                        edit_x[aantal_edits] = px + off_x
+                        edit_y[aantal_edits] = py
+                        edit_z[aantal_edits] = pz + off_z
+                        edit_b[aantal_edits] = gekozen_blok
+                        aantal_edits = aantal_edits + 1
+
+    # 5. Renderen op 120 FPS
+    begin_3d 110, 185, 255
+
+    for y in 0..16:
+        for z in 0..24:
+            for x in 0..24:
+                let blok = wereld[idx(x, y, z)]
+                if blok > 0:
+                    # Sla blokken die volledig onder de grond zitten over voor extra FPS
+                    let zichtbaar = 1
+                    if x > 0 and x < 23 and y > 0 and y < 15 and z > 0 and z < 23:
+                        if wereld[idx(x+1,y,z)] > 0 and wereld[idx(x-1,y,z)] > 0 and wereld[idx(x,y+1,z)] > 0 and wereld[idx(x,y-1,z)] > 0 and wereld[idx(x,y,z+1)] > 0 and wereld[idx(x,y,z-1)] > 0:
+                            zichtbaar = 0
+
+                    if zichtbaar == 1:
+                        if blok == 1:
+                            cube x, y, z, 1.0, 1.0, 1.0, 46, 204, 113
+                        elif blok == 2:
+                            cube x, y, z, 1.0, 1.0, 1.0, 149, 165, 166
+                        elif blok == 3:
+                            cube x, y, z, 1.0, 1.0, 1.0, 139, 90, 43
+                        elif blok == 4:
+                            cube x, y, z, 1.0, 1.0, 1.0, 241, 196, 15
+                        elif blok == 5:
+                            cube x, y, z, 1.0, 1.0, 1.0, 39, 174, 96
+
+    if hit_found() == 1:
+        DrawCubeWires((Vector3){hit_x(), hit_y(), hit_z()}, 1.03, 1.03, 1.03, WHITE)
+
+    end_3d
