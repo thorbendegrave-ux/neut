@@ -1,0 +1,25 @@
+{
+  "name": "neut-language",
+  "displayName": "Neut",
+  "description": "Syntax highlighting and snippets for the Neut programming language",
+  "publisher": "thorbendegrave-ux",
+  "version": "1.0.0",
+  "engines": { "vscode": "*" },
+  "contributes": {
+    "languages": [{
+      "id": "neut",
+      "aliases": ["Neut", "neut"],
+      "extensions": [".neut"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "neut",
+      "scopeName": "source.neut",
+      "path": "./syntaxes/neut.tmLanguage.json"
+    }],
+    "snippets": [{
+      "language": "neut",
+      "path": "./snippets/neut.code-snippets"
+    }]
+  }
+}

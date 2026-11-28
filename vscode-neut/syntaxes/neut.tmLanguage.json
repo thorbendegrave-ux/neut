@@ -1,0 +1,14 @@
+{
+  "name": "Neut",
+  "scopeName": "source.neut",
+  "patterns": [
+    { "name": "comment.line.number-sign.neut", "match": "#.*$" },
+    { "name": "string.quoted.double.neut", "begin": "\"", "end": "\"" },
+    { "name": "keyword.control.neut", "match": "\\b(if|elif|else|while|repeat|for|in|game_loop|return|import)\\b" },
+    { "name": "keyword.operator.logical.neut", "match": "\\b(and|or|not)\\b" },
+    { "name": "storage.type.neut", "match": "\\b(let|float|str|list|def)\\b" },
+    { "name": "support.function.neut", "match": "\\b(print|print_str|input_num|input_str|window_3d|begin_3d|end_3d|camera_pos|camera_target|grid|cube|sphere|hud_text|random_range|perlin2d|fps_mode|update_player|raycast_block|hit_found|hit_x|hit_y|hit_z|place_x|place_y|place_z|player_inside|sqrt|floor|IsKeyDown|IsKeyPressed|IsMouseButtonPressed)\\b" },
+    { "name": "constant.numeric.neut", "match": "\\b[0-9]+(\\.[0-9]+)?\\b" },
+    { "name": "constant.language.neut", "match": "\\b(True|False|KEY_RIGHT|KEY_LEFT|KEY_UP|KEY_DOWN|KEY_SPACE|KEY_W|KEY_A|KEY_S|KEY_D|KEY_ONE|KEY_TWO|KEY_THREE|KEY_FOUR|KEY_LEFT_SHIFT|MOUSE_BUTTON_LEFT|MOUSE_BUTTON_RIGHT)\\b" }
+  ]
+}
