@@ -383,8 +383,8 @@ function runNeut() {
 
     try {
         const lines = code.split('\n');
-        let js = [];
-        let indentStack =;
+        let js = new Array();
+        let indentStack = new Array(0);
 
         for (let raw of lines) {
             let indent = raw.search(/\S/);
@@ -392,7 +392,7 @@ function runNeut() {
             let line = raw.trim();
             if (line.startsWith('#') || line.startsWith('import ') || line.startsWith('window_3d') || line.startsWith('fps_mode') || line.startsWith('camera_')) continue;
 
-            while (indentStack.length > 1 && indent < indentStack[indentStack.length - 1]) {
+            while (indentStack.length > 1 && indent < indentStack.at(-1)) {
                 js.push('}');
                 indentStack.pop();
             }
@@ -411,18 +411,18 @@ function runNeut() {
                 let inner = line.slice(rIdx + 10, line.lastIndexOf(')'));
                 let parts = inner.split(',').map(s => s.trim());
                 if (parts.length === 1) {
-                    js.push('for (let ' + vName + ' = 0; ' + vName + ' < ' + parts[0] + '; ' + vName + '++) {');
+                    js.push('for (let ' + vName + ' = 0; ' + vName + ' < ' + parts.at(0) + '; ' + vName + '++) {');
                 } else if (parts.length === 2) {
-                    js.push('for (let ' + vName + ' = ' + parts[0] + '; ' + vName + ' < ' + parts[1] + '; ' + vName + '++) {');
+                    js.push('for (let ' + vName + ' = ' + parts.at(0) + '; ' + vName + ' < ' + parts.at(1) + '; ' + vName + '++) {');
                 } else {
-                    js.push('for (let ' + vName + ' = ' + parts[0] + '; ' + vName + ' < ' + parts[1] + '; ' + vName + ' += ' + parts[2] + ') {');
+                    js.push('for (let ' + vName + ' = ' + parts.at(0) + '; ' + vName + ' < ' + parts.at(1) + '; ' + vName + ' += ' + parts.at(2) + ') {');
                 }
                 indentStack.push(indent + 4);
             } else if (line.startsWith('for ') && line.includes(' in ') && line.includes('..')) {
                 let dIdx = line.indexOf(' in ');
                 let vName = line.slice(4, dIdx).trim();
                 let bounds = line.slice(dIdx + 4).split('..');
-                js.push('for (let ' + vName + ' = ' + bounds[0] + '; ' + vName + ' < ' + bounds[1] + '; ' + vName + '++) {');
+                js.push('for (let ' + vName + ' = ' + bounds.at(0) + '; ' + vName + ' < ' + bounds.at(1) + '; ' + vName + '++) {');
                 indentStack.push(indent + 4);
             } else if (line.startsWith('while ')) {
                 js.push('while (' + line.slice(6) + ') {');
