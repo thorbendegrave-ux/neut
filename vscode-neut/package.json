@@ -4,7 +4,7 @@
   "description": "Syntax highlighting, file icons and snippets for the Neut programming language",
   "publisher": "thorbendegrave-ux",
   "version": "1.0.0",
-  "icon": "logo.png",
+  "icon": "icon.png",
   "engines": { "vscode": "*" },
   "contributes": {
     "languages": [{
@@ -12,8 +12,8 @@
       "aliases": ["Neut", "neut"],
       "extensions": [".neut"],
       "icon": {
-        "light": "./logo.png",
-        "dark": "./logo.png"
+        "light": "./icon.png",
+        "dark": "./icon.png"
       },
       "configuration": "./language-configuration.json"
     }],
