@@ -230,6 +230,30 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
         if (*args == '"') fprintf(out, "    printf(\"%%s\\n\", %s);\n", args);
         else fprintf(out, "    printf(\"%%g\\n\", (double)(%s));\n", args);
     }
+    else if (strncmp(expr, "for ", 4) == 0 && strstr(expr, " in range(")) {
+        char *var = malloc(128);
+        char *args_r = malloc(512);
+        char *in_pos = strstr(expr, " in range(");
+        strncpy(var, expr + 4, in_pos - (expr + 4));
+        *(var + (in_pos - (expr + 4))) = 0;
+        pak_argumenten(in_pos + 9, args_r);
+
+        char *c1 = strchr(args_r, ',');
+        if (!c1) {
+            fprintf(out, "    for (long long %s = 0; %s < (%s); %s++) {\n", var, var, args_r, var);
+        } else {
+            *c1 = 0;
+            char *c2 = strchr(c1 + 1, ',');
+            if (!c2) {
+                fprintf(out, "    for (long long %s = (%s); %s < (%s); %s++) {\n", var, args_r, var, c1 + 1, var);
+            } else {
+                *c2 = 0;
+                fprintf(out, "    for (long long %s = (%s); %s < (%s); %s += (%s)) {\n", var, args_r, var, c1 + 1, var, c2 + 1);
+            }
+        }
+        (*stack_top)++; *(indent_stack + *stack_top) = indent + 4;
+        free(var); free(args_r);
+    }
     else if (strncmp(expr, "for ", 4) == 0 && strstr(expr, " in ") && strstr(expr, "..")) {
         char *var = malloc(128);
         char *start = malloc(256);
