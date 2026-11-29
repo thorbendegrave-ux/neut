@@ -325,34 +325,33 @@ game_loop:
     <p>Open Source under the MIT License · <a href="https://github.com" target="_blank">GitHub Repository</a> · <a href="https://github.com/releases" target="_blank">Download Releases</a></p>
 </footer>
 <script>
-// Automatisch geïmporteerd uit neut.c:
 const NEUT_KEYWORDS = new Array("strncmp(expr, "input_num"", "input_num", "strncmp(expr, "input_str"", "input_str", "strncmp(expr, "print_str"", "print_str", "strncmp(expr, "print"", "print", "strncmp(expr, "window_3d"", "window_3d", "strncmp(expr, "begin_3d"", "begin_3d", "strncmp(expr, "hud_text"", "hud_text", "strncmp(expr, "camera_pos"", "camera_pos", "strncmp(expr, "camera_target"", "camera_target", "strncmp(expr, "grid"", "grid", "strncmp(expr, "cube"", "cube", "strncmp(expr, "sphere"", "sphere");
 
 const examples = {
-    hello: # Hello World & Print in Neut
+    hello: `# Hello World & Print in Neut
 print("Hello from Neut!")
 let x = 21
-print(x * 2),
+print(x * 2)`,
 
-    loop: # Functions & Loops in Neut
+    loop: `# Functions & Loops in Neut
 def square(n):
     return n * n
 
 for i in 1..6:
-    print(square(i)),
+    print(square(i))`,
 
-    '3d': import 3d
+    '3d': `import 3d
 window_3d(800, 600, "Neut 3D Preview")
 
 # Change size, rotation (degrees), or color!
 cube(position=(0, 0, 0), size=(1.4, 1.0, 1.0), rotation=(25, 45, 0), color=(46, 204, 113))
-print("3D Cube with position, size & rotation!")
+print("3D Cube with position, size & rotation!")`
 };
 
 let animId = null;
 
 function loadExample(key, btn) {
-    document.getElementById('codeEditor').value = examples.at(0) ? examples[key] : examples[key];
+    document.getElementById('codeEditor').value = examples[key];
     document.querySelectorAll('.pg-tab').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     runNeut();
