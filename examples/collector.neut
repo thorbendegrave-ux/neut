@@ -1,0 +1,146 @@
+import 3d
+
+window_3d(1280, 720, "Neut 3D Crystal Collector")
+
+# Speler positie, snelheid & levens
+float px = 0.0
+float pz = 0.0
+float speed = 9.5
+let lives = 3
+
+# Gouden muntje / kristal
+float cx = 4.0
+float cz = -4.0
+
+# Maximaal 20 vijanden (opgeslagen via pointers zonder blokhaken)
+float *ex = calloc(20, sizeof(float));
+float *ez = calloc(20, sizeof(float));
+float *edx = calloc(20, sizeof(float));
+float *edz = calloc(20, sizeof(float));
+
+let enemy_count = 1
+let score = 0
+let high_score = 0
+float spin = 0.0
+
+# Start met 1 vijand
+*(ex + 0) = -6.0
+*(ez + 0) = -6.0
+*(edx + 0) = 5.2
+*(edz + 0) = 4.1
+
+game_loop:
+    float dt = GetFrameTime()
+    if dt > 0.05:
+        dt = 0.05
+
+    spin = spin + 180.0 * dt
+
+    # 1. Speler besturing (WASD of Pijltjestoetsen)
+    if IsKeyDown(KEY_W) or IsKeyDown(KEY_UP):
+        pz = pz - speed * dt
+    if IsKeyDown(KEY_S) or IsKeyDown(KEY_DOWN):
+        pz = pz + speed * dt
+    if IsKeyDown(KEY_A) or IsKeyDown(KEY_LEFT):
+        px = px - speed * dt
+    if IsKeyDown(KEY_D) or IsKeyDown(KEY_RIGHT):
+        px = px + speed * dt
+
+    # Binnen de arena blijven (-9.5 tot +9.5)
+    if px < -9.5:
+        px = -9.5
+    if px > 9.5:
+        px = 9.5
+    if pz < -9.5:
+        pz = -9.5
+    if pz > 9.5:
+        pz = 9.5
+
+    # 2. Gouden muntje oppakken -> +1 punt en +1 extra vijand!
+    float dx_c = px - cx
+    float dz_c = pz - cz
+    if dx_c > -1.1 and dx_c < 1.1 and dz_c > -1.1 and dz_c < 1.1:
+        score = score + 1
+        if score > high_score:
+            high_score = score
+
+        cx = rand_float(-8.5, 8.5)
+        cz = rand_float(-8.5, 8.5)
+
+        # Voeg 1 nieuwe vijand toe op veilige afstand van de speler
+        if enemy_count < 20:
+            float nx = rand_float(-8.5, 8.5)
+            float nz = rand_float(-8.5, 8.5)
+            if px > 0.0:
+                nx = -8.5
+            else:
+                nx = 8.5
+            *(ex + enemy_count) = nx
+            *(ez + enemy_count) = nz
+            *(edx + enemy_count) = rand_float(-6.5, 6.5)
+            *(edz + enemy_count) = rand_float(-6.5, 6.5)
+            if *(edx + enemy_count) > -2.0 and *(edx + enemy_count) < 2.0:
+                *(edx + enemy_count) = 4.5
+            if *(edz + enemy_count) > -2.0 and *(edz + enemy_count) < 2.0:
+                *(edz + enemy_count) = -4.5
+            enemy_count = enemy_count + 1
+
+    # 3. Alle actieve vijanden bewegen & controleren op botsing
+    for i in range(enemy_count):
+        float cur_x = *(ex + i) + *(edx + i) * dt
+        float cur_z = *(ez + i) + *(edz + i) * dt
+
+        if cur_x < -9.2 or cur_x > 9.2:
+            *(edx + i) = -*(edx + i)
+        if cur_z < -9.2 or cur_z > 9.2:
+            *(edz + i) = -*(edz + i)
+
+        *(ex + i) = cur_x
+        *(ez + i) = cur_z
+
+        # Botsing met speler -> verlies 1 leven
+        float hit_x = px - cur_x
+        float hit_z = pz - cur_z
+        if hit_x > -0.95 and hit_x < 0.95 and hit_z > -0.95 and hit_z < 0.95:
+            lives = lives - 1
+            px = 0.0
+            pz = 0.0
+
+            # Game Over -> reset naar 1 vijand en 3 levens
+            if lives <= 0:
+                lives = 3
+                score = 0
+                enemy_count = 1
+                *(ex + 0) = -6.0
+                *(ez + 0) = -6.0
+
+    # 4. Camera & 3D Wereld renderen
+    camera_pos(0.0, 14.5, 15.5)
+    camera_target(0.0, 0.0, 0.0)
+
+    begin_3d(25, 32, 48)
+    grid(20, 1.0)
+
+    # Speler (blauw blok)
+    cube(position=(px, 0.5, pz), size=(1.0, 1.0, 1.0), rotation=(0, 0, 0), color=(52, 152, 219))
+
+    # Gouden Muntje (draaiend)
+    cube(position=(cx, 0.7, cz), size=(0.75, 0.75, 0.75), rotation=(spin, spin, 0), color=(241, 196, 15))
+
+    # Alle actieve vijanden tekenen (rode bollen)
+    for i in range(enemy_count):
+        float vx = *(ex + i)
+        float vz = *(ez + i)
+        sphere(position=(vx, 0.6, vz), radius=0.62, color=(231, 76, 60))
+
+    # 5. Live 2D HUD op het scherm (Levens, Vijanden, Score & Record)
+    EndMode3D();
+    DrawRectangle(20, 20, 1240, 48, BLACK)
+    DrawText(TextFormat("LEVENS: %d", lives), 40, 32, 24, RED)
+    DrawText(TextFormat("VIJANDEN: %d", enemy_count), 260, 32, 24, ORANGE)
+    DrawText(TextFormat("SCORE: %d", score), 520, 32, 24, GOLD)
+    DrawText(TextFormat("RECORD: %d", high_score), 760, 32, 24, SKYBLUE)
+    DrawText("WASD / Pijltjes", 1040, 34, 20, LIGHTGRAY)
+    BeginMode3D(_cam);
+
+    end_3d()
