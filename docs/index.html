@@ -325,27 +325,12 @@ game_loop:
     <p>Open Source under the MIT License · <a href="https://github.com" target="_blank">GitHub Repository</a> · <a href="https://github.com/releases" target="_blank">Download Releases</a></p>
 </footer>
 <script>
-const NEUT_KEYWORDS = new Array("strncmp(expr, "input_num"", "input_num", "strncmp(expr, "input_str"", "input_str", "strncmp(expr, "print_str"", "print_str", "strncmp(expr, "print"", "print", "strncmp(expr, "window_3d"", "window_3d", "strncmp(expr, "begin_3d"", "begin_3d", "strncmp(expr, "hud_text"", "hud_text", "strncmp(expr, "camera_pos"", "camera_pos", "strncmp(expr, "camera_target"", "camera_target", "strncmp(expr, "grid"", "grid", "strncmp(expr, "cube"", "cube", "strncmp(expr, "sphere"", "sphere");
+const NEUT_KEYWORDS = ["strncmp(expr, \"let","let","strncmp(expr, \"float","float","strncmp(expr, \"str","str","strncmp(expr, \"list","list","strncmp(expr, \"input_num","input_num","strncmp(expr, \"input_str","input_str","strncmp(expr, \"print_str","print_str","strncmp(expr, \"print","print","strncmp(expr, \"for","for","strncmp(expr, \"repeat","repeat","strncmp(expr, \"while","while","strncmp(expr, \"if","if","strncmp(expr, \"elif","elif","strncmp(expr, \"window_3d","window_3d","strncmp(expr, \"begin_3d","begin_3d","strncmp(expr, \"hud_text","hud_text","strncmp(expr, \"camera_pos","camera_pos","strncmp(expr, \"camera_target","camera_target","strncmp(expr, \"grid","grid","strncmp(expr, \"cube","cube","strncmp(expr, \"sphere","sphere"];
 
 const examples = {
-    hello: `# Hello World & Print in Neut
-print("Hello from Neut!")
-let x = 21
-print(x * 2)`,
-
-    loop: `# Functions & Loops in Neut
-def square(n):
-    return n * n
-
-for i in 1..6:
-    print(square(i))`,
-
-    '3d': `import 3d
-window_3d(800, 600, "Neut 3D Preview")
-
-# Change size, rotation (degrees), or color!
-cube(position=(0, 0, 0), size=(1.4, 1.0, 1.0), rotation=(25, 45, 0), color=(46, 204, 113))
-print("3D Cube with position, size & rotation!")`
+    hello: '# Hello World & Print in Neut\nprint("Hello from Neut!")\nlet x = 21\nprint(x * 2)',
+    loop: '# Functions & Loops in Neut\ndef square(n):\n    return n * n\n\nfor i in 1..6:\n    print(square(i))',
+    '3d': 'import 3d\nwindow_3d(800, 600, "Neut 3D Preview")\n\n# Change size, rotation (degrees), or color!\ncube(position=(0, 0, 0), size=(1.4, 1.0, 1.0), rotation=(25, 45, 0), color=(46, 204, 113))\nprint("3D Cube with position, size & rotation!")'
 };
 
 let animId = null;
@@ -393,7 +378,7 @@ function runNeut() {
         cubeCfg.size = parseTuple(cubeLine, 'size', new Array(1, 1, 1));
         cubeCfg.rot = parseTuple(cubeLine, 'rotation', new Array(0, 0, 0));
         const c = parseTuple(cubeLine, 'color', new Array(46, 204, 113));
-        cubeCfg.color = `rgb(${c.at(0)}, ${c.at(1)}, ${c.at(2)})`;
+        cubeCfg.color = 'rgb(' + c.at(0) + ',' + c.at(1) + ',' + c.at(2) + ')';
     }
 
     try {
@@ -423,7 +408,7 @@ function runNeut() {
             } else if (line.startsWith('for ') && line.includes(' in ') && line.includes('..')) {
                 let m = line.match(/^for\s+(\w+)\s+in\s+(.+)\.\.(.+)$/);
                 if (m) {
-                    js.push(`for (let ${m.at(1)} = ${m.at(2)}; ${m.at(1)} < ${m.at(3)}; ${m.at(1)}++) {`);
+                    js.push('for (let ' + m.at(1) + ' = ' + m.at(2) + '; ' + m.at(1) + ' < ' + m.at(3) + '; ' + m.at(1) + '++) {');
                     indentStack.push(indent + 4);
                 }
             } else if (line.startsWith('while ')) {
@@ -454,7 +439,7 @@ function runNeut() {
         fn((val) => logs.push(val));
 
         const dt = (performance.now() - t0).toFixed(2);
-        logs.push(`\n[Executed in ${dt} ms — Synced with neut.c (${NEUT_KEYWORDS.length} keywords)]`);
+        logs.push('\n[Executed in ' + dt + ' ms — Synced with neut.c (' + NEUT_KEYWORDS.length + ' keywords)]');
         outEl.style.color = '#a7f3d0';
         outEl.innerText = logs.join('\n');
     } catch (e) {
