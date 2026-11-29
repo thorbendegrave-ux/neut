@@ -13,7 +13,6 @@ int get_indent(const char *line) {
     return count;
 }
 
-// Haalt optionele buitenste haakjes weg, bijv. '("Hallo")' -> '"Hallo"'
 void pak_argumenten(const char *src, char *dst) {
     while (isspace((unsigned char)*src)) src++;
     size_t len = strlen(src);
@@ -73,11 +72,21 @@ void schrijf_functie_header(FILE *out, const char *def_line) {
     fprintf(out, ") {\n");
     free(buf);
 }
-
 void schrijf_3d_module(FILE *out) {
     fprintf(out,
-        "#include \"raylib.h\"\n"
+                "#include \"raylib.h\"\n"
         "#include \"raymath.h\"\n"
+        "#include \"rlgl.h\"\n"
+        "void _draw_cube_ex(float px, float py, float pz, float sx, float sy, float sz, float rx, float ry, float rz, int r, int g, int b) {\n"
+        "    rlPushMatrix();\n"
+        "    rlTranslatef(px, py, pz);\n"
+        "    rlRotatef(rx, 1.0f, 0.0f, 0.0f);\n"
+        "    rlRotatef(ry, 0.0f, 1.0f, 0.0f);\n"
+        "    rlRotatef(rz, 0.0f, 0.0f, 1.0f);\n"
+        "    DrawCube((Vector3){0, 0, 0}, sx, sy, sz, (Color){r, g, b, 255});\n"
+        "    DrawCubeWires((Vector3){0, 0, 0}, sx, sy, sz, BLACK);\n"
+        "    rlPopMatrix();\n"
+        "}\n"
         "Camera3D _cam = {0};\n"
         "float _vy = 0.0f; int _on_ground = 0;\n"
         "int _hit_ok = 0, _hx = 0, _hy = 0, _hz = 0, _px = 0, _py = 0, _pz = 0;\n"
@@ -145,6 +154,32 @@ void schrijf_3d_module(FILE *out) {
         "void draw_crosshair() { int cx = GetScreenWidth()/2, cy = GetScreenHeight()/2; DrawLine(cx-10, cy, cx+10, cy, WHITE); DrawLine(cx, cy-10, cx, cy+10, WHITE); }\n"
     );
 }
+void schrijf_3d_object(FILE *out, const char *args, int is_sphere) {
+    char px[64]="0", py[64]="0", pz[64]="0";
+    char sx[64]="1", sy[64]="1", sz[64]="1";
+    char rx[64]="0", ry[64]="0", rz[64]="0";
+    char cr[64]="46", cg[64]="204", cb[64]="113";
+
+    if (strstr(args, "position") || strstr(args, "size") || strstr(args, "rotation") || strstr(args, "color")) {
+        const char *p;
+        if ((p = strstr(args, "position"))) { p = strchr(p, '('); if (p) sscanf(p+1, "%63[^,],%63[^,],%63[^)]", px, py, pz); }
+        if ((p = strstr(args, "size")))     { p = strchr(p, '('); if (p) sscanf(p+1, "%63[^,],%63[^,],%63[^)]", sx, sy, sz); }
+        if ((p = strstr(args, "rotation"))) { p = strchr(p, '('); if (p) sscanf(p+1, "%63[^,],%63[^,],%63[^)]", rx, ry, rz); }
+        if ((p = strstr(args, "color")))    { p = strchr(p, '('); if (p) sscanf(p+1, "%63[^,],%63[^,],%63[^)]", cr, cg, cb); }
+        if (is_sphere) {
+            fprintf(out, "    DrawSphere((Vector3){%s, %s, %s}, %s, (Color){(int)(%s), (int)(%s), (int)(%s), 255});\n", px, py, pz, sx, cr, cg, cb);
+        } else {
+            fprintf(out, "    _draw_cube_ex(%s, %s, %s, %s, %s, %s, %s, %s, %s, (int)(%s), (int)(%s), (int)(%s));\n", px, py, pz, sx, sy, sz, rx, ry, rz, cr, cg, cb);
+        }
+    } else {
+        if (is_sphere) {
+            fprintf(out, "    { float _a[] = {%s}; DrawSphere((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), (Color){(int)*(_a+4), (int)*(_a+5), (int)*(_a+6), 255}); }\n", args);
+        } else {
+            fprintf(out, "    { float _a[] = {%s}; _draw_cube_ex(*_a, *(_a+1), *(_a+2), *(_a+3), *(_a+4), *(_a+5), 0, 0, 0, (int)*(_a+6), (int)*(_a+7), (int)*(_a+8)); }\n", args);
+        }
+    }
+}
+
 void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, int *stack_top, int *loop_id) {
     char *expr = malloc(2048);
     char *args = malloc(2048);
@@ -160,9 +195,9 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
             while (isspace((unsigned char)*var)) var++;
             char *end = var + strlen(var) - 1;
             while (end > var && isspace((unsigned char)*end)) *end-- = 0;
-            fprintf(out, "    char %s[256] = %s;\n", var, eq + 1);
+            fprintf(out, "    char %s = %s;\n", var, eq + 1);
         } else {
-            fprintf(out, "    char %s[256] = \"\";\n", expr + 4);
+            fprintf(out, "    char %s = \"\";\n", expr + 4);
         }
     }
     else if (strncmp(expr, "list ", 5) == 0) {
@@ -178,19 +213,19 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
             }
         }
     }
-    else if (strncmp(expr, "input_num", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+    else if (strncmp(expr, "input_num", 9) == 0 && (*(expr + 9) == ' ' || *(expr + 9) == '(')) {
         pak_argumenten(expr + 9, args);
         fprintf(out, "    scanf(\"%%lld\", &(%s));\n", args);
     }
-    else if (strncmp(expr, "input_str", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+    else if (strncmp(expr, "input_str", 9) == 0 && (*(expr + 9) == ' ' || *(expr + 9) == '(')) {
         pak_argumenten(expr + 9, args);
         fprintf(out, "    scanf(\"%%255s\", %s);\n", args);
     }
-    else if (strncmp(expr, "print_str", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+    else if (strncmp(expr, "print_str", 9) == 0 && (*(expr + 9) == ' ' || *(expr + 9) == '(')) {
         pak_argumenten(expr + 9, args);
         fprintf(out, "    printf(\"%%s\\n\", %s);\n", args);
     }
-    else if (strncmp(expr, "print", 5) == 0 && (expr[5] == ' ' || expr[5] == '(')) {
+    else if (strncmp(expr, "print", 5) == 0 && (*(expr + 5) == ' ' || *(expr + 5) == '(')) {
         pak_argumenten(expr + 5, args);
         if (*args == '"') fprintf(out, "    printf(\"%%s\\n\", %s);\n", args);
         else fprintf(out, "    printf(\"%%g\\n\", (double)(%s));\n", args);
@@ -230,7 +265,7 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
         fprintf(out, "    else {\n");
         (*stack_top)++; *(indent_stack + *stack_top) = indent + 4;
     }
-    else if (strncmp(expr, "window_3d", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+    else if (strncmp(expr, "window_3d", 9) == 0 && (*(expr + 9) == ' ' || *(expr + 9) == '(')) {
         pak_argumenten(expr + 9, args);
         fprintf(out, "    _init_3d(%s);\n", args);
     }
@@ -238,34 +273,34 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
         fprintf(out, "    while (!WindowShouldClose()) {\n");
         (*stack_top)++; *(indent_stack + *stack_top) = indent + 4;
     }
-    else if (strncmp(expr, "begin_3d", 8) == 0 && (expr[8] == ' ' || expr[8] == '(')) {
+    else if (strncmp(expr, "begin_3d", 8) == 0 && (*(expr + 8) == ' ' || *(expr + 8) == '(')) {
         pak_argumenten(expr + 8, args);
         fprintf(out, "    BeginDrawing(); ClearBackground((Color){%s, 255}); BeginMode3D(_cam);\n", args);
     }
     else if (strcmp(expr, "end_3d") == 0 || strcmp(expr, "end_3d()") == 0) {
         fprintf(out, "    EndMode3D(); draw_crosshair(); DrawFPS(10, 10); EndDrawing();\n");
     }
-    else if (strncmp(expr, "hud_text", 8) == 0 && (expr[8] == ' ' || expr[8] == '(')) {
+    else if (strncmp(expr, "hud_text", 8) == 0 && (*(expr + 8) == ' ' || *(expr + 8) == '(')) {
         pak_argumenten(expr + 8, args);
         fprintf(out, "    DrawText(%s, WHITE);\n", args);
     }
-    else if (strncmp(expr, "camera_pos", 10) == 0 && (expr[10] == ' ' || expr[10] == '(')) {
+    else if (strncmp(expr, "camera_pos", 10) == 0 && (*(expr + 10) == ' ' || *(expr + 10) == '(')) {
         pak_argumenten(expr + 10, args);
         fprintf(out, "    _cam.position = (Vector3){%s};\n", args);
     }
-    else if (strncmp(expr, "camera_target", 13) == 0 && (expr[13] == ' ' || expr[13] == '(')) {
+    else if (strncmp(expr, "camera_target", 13) == 0 && (*(expr + 13) == ' ' || *(expr + 13) == '(')) {
         pak_argumenten(expr + 13, args);
         fprintf(out, "    _cam.target = (Vector3){%s};\n", args);
     }
-    else if (strncmp(expr, "grid", 4) == 0 && (expr[4] == ' ' || expr[4] == '(')) {
+    else if (strncmp(expr, "grid", 4) == 0 && (*(expr + 4) == ' ' || *(expr + 4) == '(')) {
         pak_argumenten(expr + 4, args);
         fprintf(out, "    DrawGrid(%s);\n", args);
     }
-    else if (strncmp(expr, "cube", 4) == 0 && (expr[4] == ' ' || expr[4] == '(')) {
+    else if (strncmp(expr, "cube", 4) == 0 && (*(expr + 4) == ' ' || *(expr + 4) == '(')) {
         pak_argumenten(expr + 4, args);
         fprintf(out, "    { float _a[] = {%s}; DrawCube((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), (Color){(int)*(_a+6), (int)*(_a+7), (int)*(_a+8), 255}); DrawCubeWires((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), BLACK); }\n", args);
     }
-    else if (strncmp(expr, "sphere", 6) == 0 && (expr[6] == ' ' || expr[6] == '(')) {
+    else if (strncmp(expr, "sphere", 6) == 0 && (*(expr + 6) == ' ' || *(expr + 6) == '(')) {
         pak_argumenten(expr + 6, args);
         fprintf(out, "    { float _a[] = {%s}; DrawSphere((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), (Color){(int)*(_a+4), (int)*(_a+5), (int)*(_a+6), 255}); }\n", args);
     }
@@ -275,11 +310,18 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
     free(expr);
     free(args);
 }
-
 int main(int argc, char **argv) {
     if (argc < 2) {
-        printf("Neut v4.4 - Gebruik: neut <bestand.neut>\n");
+        printf("Neut v4.5 - Gebruik: neut <bestand.neut> [-o uitvoer.exe]\n");
         return 1;
+    }
+
+    const char *out_exe = ".temp_neut.exe";
+    int keep_exe = 0;
+
+    if (argc >= 4 && strcmp(*(argv + 2), "-o") == 0) {
+        out_exe = *(argv + 3);
+        keep_exe = 1;
     }
 
     FILE *in = fopen(*(argv + 1), "r");
@@ -384,16 +426,23 @@ int main(int argc, char **argv) {
 
     free(raw_line); free(indent_stack); fclose(in); fclose(out);
 
-    const char *cmd = use_3d
-        ? "gcc -O3 -march=native -I. -L. .temp_neut.c -lraylib -lopengl32 -lgdi32 -lwinmm -o .temp_neut.exe"
-        : "gcc -O3 -march=native .temp_neut.c -o .temp_neut.exe";
+    char cmd[2048];
+    if (use_3d) {
+        snprintf(cmd, sizeof(cmd), "gcc -O3 -march=native -I. -L. .temp_neut.c -lraylib -lopengl32 -lgdi32 -lwinmm -o \"%s\"", out_exe);
+    } else {
+        snprintf(cmd, sizeof(cmd), "gcc -O3 -march=native .temp_neut.c -o \"%s\"", out_exe);
+    }
 
     int status = system(cmd);
     remove(".temp_neut.c");
 
     if (status == 0) {
-        system(".temp_neut.exe");
-        remove(".temp_neut.exe");
+        if (keep_exe) {
+            printf("[Neut] Succesvol gebouwd: %s\n", out_exe);
+        } else {
+            system(out_exe);
+            remove(out_exe);
+        }
     } else {
         printf("[Neut Fout] Controleer je code.\n");
     }
