@@ -13,6 +13,20 @@ int get_indent(const char *line) {
     return count;
 }
 
+// Haalt optionele buitenste haakjes weg, bijv. '("Hallo")' -> '"Hallo"'
+void pak_argumenten(const char *src, char *dst) {
+    while (isspace((unsigned char)*src)) src++;
+    size_t len = strlen(src);
+    while (len > 0 && isspace((unsigned char)*(src + len - 1))) len--;
+    if (len >= 2 && *src == '(' && *(src + len - 1) == ')') {
+        strncpy(dst, src + 1, len - 2);
+        *(dst + len - 2) = 0;
+    } else {
+        strncpy(dst, src, len);
+        *(dst + len) = 0;
+    }
+}
+
 void vertaal_expressie(const char *src, char *dst) {
     int in_str = 0;
     while (*src) {
@@ -133,6 +147,7 @@ void schrijf_3d_module(FILE *out) {
 }
 void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, int *stack_top, int *loop_id) {
     char *expr = malloc(2048);
+    char *args = malloc(2048);
     vertaal_expressie(clean_line, expr);
 
     if (strncmp(expr, "let ", 4) == 0) fprintf(out, "    long long %s;\n", expr + 4);
@@ -145,9 +160,9 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
             while (isspace((unsigned char)*var)) var++;
             char *end = var + strlen(var) - 1;
             while (end > var && isspace((unsigned char)*end)) *end-- = 0;
-            fprintf(out, "    char %s = %s;\n", var, eq + 1);
+            fprintf(out, "    char %s[256] = %s;\n", var, eq + 1);
         } else {
-            fprintf(out, "    char %s = \"\";\n", expr + 4);
+            fprintf(out, "    char %s[256] = \"\";\n", expr + 4);
         }
     }
     else if (strncmp(expr, "list ", 5) == 0) {
@@ -163,20 +178,22 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
             }
         }
     }
-    else if (strncmp(expr, "input_num ", 10) == 0) {
-        fprintf(out, "    scanf(\"%%lld\", &(%s));\n", expr + 10);
+    else if (strncmp(expr, "input_num", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+        pak_argumenten(expr + 9, args);
+        fprintf(out, "    scanf(\"%%lld\", &(%s));\n", args);
     }
-    else if (strncmp(expr, "input_str ", 10) == 0) {
-        fprintf(out, "    scanf(\"%%255s\", %s);\n", expr + 10);
+    else if (strncmp(expr, "input_str", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+        pak_argumenten(expr + 9, args);
+        fprintf(out, "    scanf(\"%%255s\", %s);\n", args);
     }
-    else if (strncmp(expr, "print_str ", 10) == 0) {
-        fprintf(out, "    printf(\"%%s\\n\", %s);\n", expr + 10);
+    else if (strncmp(expr, "print_str", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+        pak_argumenten(expr + 9, args);
+        fprintf(out, "    printf(\"%%s\\n\", %s);\n", args);
     }
-    else if (strncmp(expr, "print \"", 7) == 0) {
-        fprintf(out, "    printf(\"%%s\\n\", %s);\n", expr + 6);
-    }
-    else if (strncmp(expr, "print ", 6) == 0) {
-        fprintf(out, "    printf(\"%%g\\n\", (double)(%s));\n", expr + 6);
+    else if (strncmp(expr, "print", 5) == 0 && (expr[5] == ' ' || expr[5] == '(')) {
+        pak_argumenten(expr + 5, args);
+        if (*args == '"') fprintf(out, "    printf(\"%%s\\n\", %s);\n", args);
+        else fprintf(out, "    printf(\"%%g\\n\", (double)(%s));\n", args);
     }
     else if (strncmp(expr, "for ", 4) == 0 && strstr(expr, " in ") && strstr(expr, "..")) {
         char *var = malloc(128);
@@ -213,32 +230,55 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
         fprintf(out, "    else {\n");
         (*stack_top)++; *(indent_stack + *stack_top) = indent + 4;
     }
-    else if (strncmp(expr, "window_3d ", 10) == 0) fprintf(out, "    _init_3d(%s);\n", expr + 10);
+    else if (strncmp(expr, "window_3d", 9) == 0 && (expr[9] == ' ' || expr[9] == '(')) {
+        pak_argumenten(expr + 9, args);
+        fprintf(out, "    _init_3d(%s);\n", args);
+    }
     else if (strcmp(expr, "game_loop") == 0) {
         fprintf(out, "    while (!WindowShouldClose()) {\n");
         (*stack_top)++; *(indent_stack + *stack_top) = indent + 4;
     }
-    else if (strncmp(expr, "begin_3d ", 9) == 0) fprintf(out, "    BeginDrawing(); ClearBackground((Color){%s, 255}); BeginMode3D(_cam);\n", expr + 9);
-    else if (strcmp(expr, "end_3d") == 0) fprintf(out, "    EndMode3D(); draw_crosshair(); DrawFPS(10, 10); EndDrawing();\n");
-    else if (strncmp(expr, "hud_text ", 9) == 0) fprintf(out, "    DrawText(%s, WHITE);\n", expr + 9);
-    else if (strncmp(expr, "camera_pos ", 11) == 0) fprintf(out, "    _cam.position = (Vector3){%s};\n", expr + 11);
-    else if (strncmp(expr, "camera_target ", 14) == 0) fprintf(out, "    _cam.target = (Vector3){%s};\n", expr + 14);
-    else if (strncmp(expr, "grid ", 5) == 0) fprintf(out, "    DrawGrid(%s);\n", expr + 5);
-    else if (strncmp(expr, "cube ", 5) == 0) {
-        fprintf(out, "    { float _a[] = {%s}; DrawCube((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), (Color){(int)*(_a+6), (int)*(_a+7), (int)*(_a+8), 255}); DrawCubeWires((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), BLACK); }\n", expr + 5);
+    else if (strncmp(expr, "begin_3d", 8) == 0 && (expr[8] == ' ' || expr[8] == '(')) {
+        pak_argumenten(expr + 8, args);
+        fprintf(out, "    BeginDrawing(); ClearBackground((Color){%s, 255}); BeginMode3D(_cam);\n", args);
     }
-    else if (strncmp(expr, "sphere ", 7) == 0) {
-        fprintf(out, "    { float _a[] = {%s}; DrawSphere((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), (Color){(int)*(_a+4), (int)*(_a+5), (int)*(_a+6), 255}); }\n", expr + 7);
+    else if (strcmp(expr, "end_3d") == 0 || strcmp(expr, "end_3d()") == 0) {
+        fprintf(out, "    EndMode3D(); draw_crosshair(); DrawFPS(10, 10); EndDrawing();\n");
+    }
+    else if (strncmp(expr, "hud_text", 8) == 0 && (expr[8] == ' ' || expr[8] == '(')) {
+        pak_argumenten(expr + 8, args);
+        fprintf(out, "    DrawText(%s, WHITE);\n", args);
+    }
+    else if (strncmp(expr, "camera_pos", 10) == 0 && (expr[10] == ' ' || expr[10] == '(')) {
+        pak_argumenten(expr + 10, args);
+        fprintf(out, "    _cam.position = (Vector3){%s};\n", args);
+    }
+    else if (strncmp(expr, "camera_target", 13) == 0 && (expr[13] == ' ' || expr[13] == '(')) {
+        pak_argumenten(expr + 13, args);
+        fprintf(out, "    _cam.target = (Vector3){%s};\n", args);
+    }
+    else if (strncmp(expr, "grid", 4) == 0 && (expr[4] == ' ' || expr[4] == '(')) {
+        pak_argumenten(expr + 4, args);
+        fprintf(out, "    DrawGrid(%s);\n", args);
+    }
+    else if (strncmp(expr, "cube", 4) == 0 && (expr[4] == ' ' || expr[4] == '(')) {
+        pak_argumenten(expr + 4, args);
+        fprintf(out, "    { float _a[] = {%s}; DrawCube((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), (Color){(int)*(_a+6), (int)*(_a+7), (int)*(_a+8), 255}); DrawCubeWires((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), BLACK); }\n", args);
+    }
+    else if (strncmp(expr, "sphere", 6) == 0 && (expr[6] == ' ' || expr[6] == '(')) {
+        pak_argumenten(expr + 6, args);
+        fprintf(out, "    { float _a[] = {%s}; DrawSphere((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), (Color){(int)*(_a+4), (int)*(_a+5), (int)*(_a+6), 255}); }\n", args);
     }
     else {
         fprintf(out, "    %s;\n", expr);
     }
     free(expr);
+    free(args);
 }
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        printf("Neut v4.3 - Gebruik: neut <bestand.neut>\n");
+        printf("Neut v4.4 - Gebruik: neut <bestand.neut>\n");
         return 1;
     }
 

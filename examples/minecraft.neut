@@ -1,6 +1,6 @@
 import 3d
 
-window_3d 1280, 720, "NeutCraft 3D - Infinite World"
+window_3d(1280, 720, "NeutCraft 3D - Infinite World")
 fps_mode()
 
 # Local loaded area around the player: 24 x 16 x 24 = 9216 blocks
@@ -131,7 +131,7 @@ game_loop:
                         edit_count = edit_count + 1
 
     # 5. Render at 120 FPS
-    begin_3d 110, 185, 255
+    begin_3d(110, 185, 255)
 
     for y in 0..16:
         for z in 0..24:
@@ -146,17 +146,17 @@ game_loop:
 
                     if visible == 1:
                         if block == 1:
-                            cube x, y, z, 1.0, 1.0, 1.0, 46, 204, 113
+                            cube(x, y, z, 1.0, 1.0, 1.0, 46, 204, 113)
                         elif block == 2:
-                            cube x, y, z, 1.0, 1.0, 1.0, 149, 165, 166
+                            cube(x, y, z, 1.0, 1.0, 1.0, 149, 165, 166)
                         elif block == 3:
-                            cube x, y, z, 1.0, 1.0, 1.0, 139, 90, 43
+                            cube(x, y, z, 1.0, 1.0, 1.0, 139, 90, 43)
                         elif block == 4:
-                            cube x, y, z, 1.0, 1.0, 1.0, 241, 196, 15
+                            cube(x, y, z, 1.0, 1.0, 1.0, 241, 196, 15)
                         elif block == 5:
-                            cube x, y, z, 1.0, 1.0, 1.0, 39, 174, 96
+                            cube(x, y, z, 1.0, 1.0, 1.0, 39, 174, 96)
 
     if hit_found() == 1:
         DrawCubeWires((Vector3){hit_x(), hit_y(), hit_z()}, 1.03, 1.03, 1.03, WHITE)
 
-    end_3d
+    end_3d()
