@@ -298,11 +298,11 @@ void verwerk_regel(FILE *out, char *clean_line, int indent, int *indent_stack, i
     }
     else if (strncmp(expr, "cube", 4) == 0 && (*(expr + 4) == ' ' || *(expr + 4) == '(')) {
         pak_argumenten(expr + 4, args);
-        fprintf(out, "    { float _a[] = {%s}; DrawCube((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), (Color){(int)*(_a+6), (int)*(_a+7), (int)*(_a+8), 255}); DrawCubeWires((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), *(_a+4), *(_a+5), BLACK); }\n", args);
+        schrijf_3d_object(out, args, 0);
     }
     else if (strncmp(expr, "sphere", 6) == 0 && (*(expr + 6) == ' ' || *(expr + 6) == '(')) {
         pak_argumenten(expr + 6, args);
-        fprintf(out, "    { float _a[] = {%s}; DrawSphere((Vector3){*_a, *(_a+1), *(_a+2)}, *(_a+3), (Color){(int)*(_a+4), (int)*(_a+5), (int)*(_a+6), 255}); }\n", args);
+        schrijf_3d_object(out, args, 1);
     }
     else {
         fprintf(out, "    %s;\n", expr);
@@ -428,7 +428,7 @@ int main(int argc, char **argv) {
 
     char cmd[2048];
     if (use_3d) {
-        snprintf(cmd, sizeof(cmd), "gcc -O3 -march=native -I. -L. .temp_neut.c -lraylib -lopengl32 -lgdi32 -lwinmm -o \"%s\"", out_exe);
+        snprintf(cmd, sizeof(cmd), "gcc -O3 -march=native -I. -L. -I\"%LOCALAPPDATA%\\Neut\\sdk\" -L\"%LOCALAPPDATA%\\Neut\\sdk\" -Isdk -Lsdk .temp_neut.c -lraylib -lopengl32 -lgdi32 -lwinmm -o \"%s\"", out_exe);
     } else {
         snprintf(cmd, sizeof(cmd), "gcc -O3 -march=native .temp_neut.c -o \"%s\"", out_exe);
     }
