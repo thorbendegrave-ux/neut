@@ -325,8 +325,6 @@ game_loop:
     <p>Open Source under the MIT License · <a href="https://github.com" target="_blank">GitHub Repository</a> · <a href="https://github.com/releases" target="_blank">Download Releases</a></p>
 </footer>
 <script>
-const NEUT_KEYWORDS = ["strncmp(expr, \"let","let","strncmp(expr, \"float","float","strncmp(expr, \"str","str","strncmp(expr, \"list","list","strncmp(expr, \"input_num","input_num","strncmp(expr, \"input_str","input_str","strncmp(expr, \"print_str","print_str","strncmp(expr, \"print","print","strncmp(expr, \"for","for","strncmp(expr, \"repeat","repeat","strncmp(expr, \"while","while","strncmp(expr, \"if","if","strncmp(expr, \"elif","elif","strncmp(expr, \"window_3d","window_3d","strncmp(expr, \"begin_3d","begin_3d","strncmp(expr, \"hud_text","hud_text","strncmp(expr, \"camera_pos","camera_pos","strncmp(expr, \"camera_target","camera_target","strncmp(expr, \"grid","grid","strncmp(expr, \"cube","cube","strncmp(expr, \"sphere","sphere"];
-
 const examples = {
     hello: '# Hello World & Print in Neut\nprint("Hello from Neut!")\nlet x = 21\nprint(x * 2)',
     loop: '# Functions & Loops in Neut\ndef square(n):\n    return n * n\n\nfor i in range(1, 6):\n    print(square(i))',
@@ -457,7 +455,7 @@ function runNeut() {
         outEl.innerText = logs.join('\n');
     } catch (e) {
         outEl.style.color = '#fca5a5';
-        outEl.innerText = 'Syntax Error: ' + e.message;
+        outEl.innerText = 'Syntax Error: ' + e.message + '\n\nGenerated JS:\n' + js.join('\n');
     }
 
     render3DPreview(has3D, cubeCfg);
