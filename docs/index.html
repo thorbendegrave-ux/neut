@@ -420,7 +420,7 @@ function runNeut() {
                 let bounds = line.slice(dIdx + 4).split('..');
                 js.push('for (let ' + vName + ' = ' + bounds.at(0) + '; ' + vName + ' < ' + bounds.at(1) + '; ' + vName + '++) {');
                 indentStack.push(indent + 4);
-            }            } else if (line.startsWith('while ')) {
+            } else if (line.startsWith('while ')) {
                 js.push('while (' + line.slice(6) + ') {');
                 indentStack.push(indent + 4);
             } else if (line.startsWith('if ')) {
