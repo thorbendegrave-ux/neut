@@ -73,7 +73,7 @@
         <a href="#" class="logo">&#9889; <span>Neut</span>.org</a>
         <div class="nav-links">
             <a href="#playground">Try Online</a>
-            <a href="#docs">Documentation</a>
+            <a href="#quickstart">Quickstart</a><a href="#showcase">3D Showcase</a><a href="#docs">Documentation</a>
             <a href="#benchmarks">2026 Speed Ranking</a>
             <a href="https://github.com" class="btn-gh" target="_blank">GitHub &amp; Releases</a>
         </div>
@@ -254,6 +254,78 @@
     </table>
 </section>
 
+<section class="section" id="quickstart">
+    <h2 class="section-title">Getting Started in 3 Minutes</h2>
+    <p class="section-sub">Follow these three simple steps to write and compile your first native Neut application.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px;">
+            <div style="color: var(--accent); font-weight: 800; font-size: 0.9rem; margin-bottom: 6px;">STEP 1 — INSTALL COMPILER</div>
+            <h3 style="margin: 0 0 10px; color: #fff;">Run One Command</h3>
+            <p style="color: var(--muted); font-size: 0.95rem;">Open PowerShell on Windows and run the official installer to add <code>neut</code> to your system PATH.</p>
+            <code>irm https://githubusercontent.com | iex</code>
+        </div>
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px;">
+            <div style="color: var(--accent); font-weight: 800; font-size: 0.9rem; margin-bottom: 6px;">STEP 2 — VS CODE SUPPORT</div>
+            <h3 style="margin: 0 0 10px; color: #fff;">Syntax Colors &amp; Snippets</h3>
+            <p style="color: var(--muted); font-size: 0.95rem;">Copy the <code>vscode-neut</code> folder from our GitHub into your <code>.vscode/extensions</code> directory for full highlighting and auto-indent.</p>
+        </div>
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px;">
+            <div style="color: var(--accent); font-weight: 800; font-size: 0.9rem; margin-bottom: 6px;">STEP 3 — BUILD &amp; RUN</div>
+            <h3 style="margin: 0 0 10px; color: #fff;">Compile at C-Speed</h3>
+            <p style="color: var(--muted); font-size: 0.95rem;">Save your code as <code>game.neut</code> and run it directly from any terminal:</p>
+            <code>neut game.neut</code>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="showcase">
+    <h2 class="section-title">Showcase: Infinite Voxel Engine (NeutCraft 3D)</h2>
+    <p class="section-sub">A playable Minecraft-style 3D engine with Perlin Noise terrain, AABB player hitboxes, and block raycasting—written in pure Neut.</p>
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+            <strong style="color: #fff;">examples/minecraft.neut (Excerpt)</strong>
+            <a href="https://github.com" target="_blank" style="background: var(--primary); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600;">View Full Source on GitHub &rarr;</a>
+        </div>
+        <pre style="background: #070b14; border: 1px solid var(--border); padding: 18px; border-radius: 8px; overflow-x: auto; color: #e2e8f0; font-family: Consolas, monospace; font-size: 0.9rem; margin: 0;">import 3d
+
+window_3d 1280, 720, "NeutCraft 3D - Infinite World"
+fps_mode()
+
+list world = 9216
+
+game_loop:
+    # Real-time 3D player physics, gravity &amp; collision hitboxes
+    update_player(world, 24, 16, 24)
+
+    # DDA Raycast: break or place blocks only when looking at solid terrain
+    raycast_block(world, 24, 16, 24, 5.0)
+    if hit_found() == 1:
+        if IsMouseButtonPressed(MOUSE_BUTTON_LEFT):
+            world[idx(hit_x(), hit_y(), hit_z())] = 0
+
+    begin_3d 110, 185, 255
+    cube 12, 5, 12, 1.0, 1.0, 1.0, 46, 204, 113
+    end_3d</pre>
+    </div>
+</section>
+<section class="section" id="faq">
+    <h2 class="section-title">Frequently Asked Questions</h2>
+    <p class="section-sub">Common questions about Neut's architecture, speed, and capabilities.</p>
+    <div style="display: grid; gap: 16px;">
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px;">
+            <h3 style="margin: 0 0 8px; color: #fff;">How is Neut 11x+ faster than Python?</h3>
+            <p style="margin: 0; color: var(--muted);">Python reads and type-checks every line while your program runs. Neut translates your clean Python-like syntax directly into typed C code and compiles it with GCC (<code>-O3 -march=native</code>) into native CPU machine instructions.</p>
+        </div>
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px;">
+            <h3 style="margin: 0 0 8px; color: #fff;">Can I call standard C libraries inside Neut?</h3>
+            <p style="margin: 0; color: var(--muted);">Yes! Because Neut compiles via C, standard math and system functions like <code>sqrt()</code>, <code>floor()</code>, <code>clock()</code>, and Raylib functions work seamlessly inside any <code>.neut</code> script.</p>
+        </div>
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px;">
+            <h3 style="margin: 0 0 8px; color: #fff;">What do I need to run 3D games in Neut?</h3>
+            <p style="margin: 0; color: var(--muted);">You only need GCC and Raylib installed (for example via MSYS2 <code>pacman -S mingw-w64-x86_64-raylib</code> on Windows). Neut automatically links OpenGL and Raylib whenever it sees <code>import 3d</code>.</p>
+        </div>
+    </div>
+</section>
 <footer>
     <p><strong>Neut Programming Language</strong> — Created by Thorben Degrave</p>
     <p>Open Source under the MIT License · <a href="https://github.com" target="_blank">GitHub Repository</a> · <a href="https://github.com/releases" target="_blank">Download Releases</a></p>
