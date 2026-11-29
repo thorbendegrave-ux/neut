@@ -1,15 +1,20 @@
 {
   "name": "neut-language",
   "displayName": "Neut",
-  "description": "Syntax highlighting and snippets for the Neut programming language",
+  "description": "Syntax highlighting, file icons and snippets for the Neut programming language",
   "publisher": "thorbendegrave-ux",
   "version": "1.0.0",
+  "icon": "logo.png",
   "engines": { "vscode": "*" },
   "contributes": {
     "languages": [{
       "id": "neut",
       "aliases": ["Neut", "neut"],
       "extensions": [".neut"],
+      "icon": {
+        "light": "./logo.png",
+        "dark": "./logo.png"
+      },
       "configuration": "./language-configuration.json"
     }],
     "grammars": [{
