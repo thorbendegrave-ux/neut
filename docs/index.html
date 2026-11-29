@@ -453,7 +453,7 @@ function runNeut() {
         outEl.innerText = logs.join('\n');
     } catch (e) {
         outEl.style.color = '#fca5a5';
-        outEl.innerText = 'Syntax Error: ' + e.message;
+        outEl.innerText = 'Syntax Error: ' + e.message + '\n--- Gegenereerde JS ---\n' + js.join('\n');
     }
 
     render3DPreview(has3D, cubeCfg);
