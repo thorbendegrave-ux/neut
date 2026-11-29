@@ -1,15 +1,10 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 Write-Host "Installing Neut Programming Language..." -ForegroundColor Cyan
 
 $installDir = "$env:LOCALAPPDATA\Neut"
 New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 
-$gh = "https://" + "github" + ".com"
-$raw = "https://" + "raw." + "githubusercontent" + ".com"
-$user = "thorbendegrave-ux"
-$repo = "neut"
-
-$zipUrl = "$gh/$user/$repo/releases/latest/download/neut.zip"
+$zipUrl = "https://github.com/thorbendegrave-ux/neut/releases/latest/download/neut.zip"
 $zipPath = "$installDir\neut.zip"
 
 Write-Host "Downloading Neut compiler & 3D SDK..." -ForegroundColor Cyan
@@ -26,7 +21,7 @@ if (Test-Path "$env:USERPROFILE\.vscode\extensions") {
     Write-Host "Installing Neut VS Code extension..." -ForegroundColor Cyan
     $extDir = "$env:USERPROFILE\.vscode\extensions\neut-language-1.0.0"
     New-Item -ItemType Directory -Path "$extDir\syntaxes", "$extDir\snippets" -Force | Out-Null
-    $baseUrl = "$raw/$user/$repo/main/vscode-neut"
+    $baseUrl = "https://raw.githubusercontent.com/thorbendegrave-ux/neut/main/vscode-neut"
     Invoke-WebRequest "$baseUrl/package.json" -OutFile "$extDir\package.json" -UseBasicParsing
     Invoke-WebRequest "$baseUrl/language-configuration.json" -OutFile "$extDir\language-configuration.json" -UseBasicParsing
     Invoke-WebRequest "$baseUrl/icon.png" -OutFile "$extDir\icon.png" -UseBasicParsing
