@@ -1,6 +1,7 @@
 .temp_neut*
 *.o
+itch-teaser/
+neut-website.zip
+neut.exe
 neut.zip
 sdk/
-
-neut.exe
