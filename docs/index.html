@@ -408,19 +408,19 @@ function runNeut() {
             } else             if (line.startsWith('for ') && line.includes(' in range(')) {
                 let rIdx = line.indexOf(' in range(');
                 let vName = line.slice(4, rIdx).trim();
-                let inner = line.slice(rIdx + 10, -1);
+                let inner = line.slice(rIdx + 10, line.lastIndexOf(')'));
                 let parts = inner.split(',').map(s => s.trim());
                 if (parts.length === 1) js.push('for (let ' + vName + ' = 0; ' + vName + ' < ' + parts.at(0) + '; ' + vName + '++) {');
                 else if (parts.length === 2) js.push('for (let ' + vName + ' = ' + parts.at(0) + '; ' + vName + ' < ' + parts.at(1) + '; ' + vName + '++) {');
                 else js.push('for (let ' + vName + ' = ' + parts.at(0) + '; ' + vName + ' < ' + parts.at(1) + '; ' + vName + ' += ' + parts.at(2) + ') {');
                 indentStack.push(indent + 4);
             } else if (line.startsWith('for ') && line.includes(' in ') && line.includes('..')) {
-                let m = line.match(/^for\s+(\w+)\s+in\s+(.+)\.\.(.+)$/);
-                if (m) {
-                    js.push('for (let ' + m.at(1) + ' = ' + m.at(2) + '; ' + m.at(1) + ' < ' + m.at(3) + '; ' + m.at(1) + '++) {');
-                    indentStack.push(indent + 4);
-                }
-            } else if (line.startsWith('while ')) {
+                let dIdx = line.indexOf(' in ');
+                let vName = line.slice(4, dIdx).trim();
+                let bounds = line.slice(dIdx + 4).split('..');
+                js.push('for (let ' + vName + ' = ' + bounds.at(0) + '; ' + vName + ' < ' + bounds.at(1) + '; ' + vName + '++) {');
+                indentStack.push(indent + 4);
+            }            } else if (line.startsWith('while ')) {
                 js.push('while (' + line.slice(6) + ') {');
                 indentStack.push(indent + 4);
             } else if (line.startsWith('if ')) {
