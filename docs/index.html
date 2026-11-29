@@ -406,14 +406,14 @@ function runNeut() {
             } else if (line.startsWith('let ') || line.startsWith('float ')) {
                 js.push('let ' + line.replace(/^(let|float)\s+/, '') + ';');
             } else             if (line.startsWith('for ') && line.includes(' in range(')) {
-                let m = line.match(/^for\s+(\w+)\s+in\s+range\((.+)\)$/);
-                if (m) {
-                    let parts = m.at(2).split(',').map(s => s.trim());
-                    if (parts.length === 1) js.push('for (let ' + m.at(1) + ' = 0; ' + m.at(1) + ' < ' + parts.at(0) + '; ' + m.at(1) + '++) {');
-                    else if (parts.length === 2) js.push('for (let ' + m.at(1) + ' = ' + parts.at(0) + '; ' + m.at(1) + ' < ' + parts.at(1) + '; ' + m.at(1) + '++) {');
-                    else js.push('for (let ' + m.at(1) + ' = ' + parts.at(0) + '; ' + m.at(1) + ' < ' + parts.at(1) + '; ' + m.at(1) + ' += ' + parts.at(2) + ') {');
-                    indentStack.push(indent + 4);
-                }
+                let rIdx = line.indexOf(' in range(');
+                let vName = line.slice(4, rIdx).trim();
+                let inner = line.slice(rIdx + 10, -1);
+                let parts = inner.split(',').map(s => s.trim());
+                if (parts.length === 1) js.push('for (let ' + vName + ' = 0; ' + vName + ' < ' + parts.at(0) + '; ' + vName + '++) {');
+                else if (parts.length === 2) js.push('for (let ' + vName + ' = ' + parts.at(0) + '; ' + vName + ' < ' + parts.at(1) + '; ' + vName + '++) {');
+                else js.push('for (let ' + vName + ' = ' + parts.at(0) + '; ' + vName + ' < ' + parts.at(1) + '; ' + vName + ' += ' + parts.at(2) + ') {');
+                indentStack.push(indent + 4);
             } else if (line.startsWith('for ') && line.includes(' in ') && line.includes('..')) {
                 let m = line.match(/^for\s+(\w+)\s+in\s+(.+)\.\.(.+)$/);
                 if (m) {
