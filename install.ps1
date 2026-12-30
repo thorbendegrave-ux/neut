@@ -2,13 +2,28 @@ $ErrorActionPreference = "Stop"
 
 Write-Host "Installing Neut Programming Language..." -ForegroundColor Cyan
 
+# ------------------------------------------------------------
+# Configuratie
+# ------------------------------------------------------------
+
 $repo = "thorbendegrave-ux/neut"
 $installDir = Join-Path $env:LOCALAPPDATA "Neut"
+$gccAssetName = "neut-mingw64.zip"
 
-New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+# Pas dit aan als je VS Code-bestanden ergens anders staan.
+$extensionRoot = "https://raw.githubusercontent.com/$repo/main/vscode-neut"
 
 # ------------------------------------------------------------
-# 1. Download de nieuwste Neut Windows-release
+# Mappen aanmaken
+# ------------------------------------------------------------
+
+New-Item `
+    -ItemType Directory `
+    -Path $installDir `
+    -Force | Out-Null
+
+# ------------------------------------------------------------
+# GitHub Release ophalen
 # ------------------------------------------------------------
 
 Write-Host "Finding latest Neut release..." -ForegroundColor Cyan
@@ -19,88 +34,201 @@ $release = Invoke-RestMethod `
         "User-Agent" = "Neut-Installer"
     }
 
+if (-not $release) {
+    throw "De nieuwste GitHub Release kon niet worden opgehaald."
+}
+
+Write-Host "Latest release: $($release.tag_name)" -ForegroundColor Green
+
+# ------------------------------------------------------------
+# 1. Neut downloaden
+# ------------------------------------------------------------
+
+Write-Host "Finding Windows Neut package..." -ForegroundColor Cyan
+
 $neutAsset = $release.assets |
     Where-Object {
         $_.name -match "\.zip$" -and
-        $_.name -match "win|windows"
+        $_.name -match "win|windows" -and
+        $_.name -ne $gccAssetName
     } |
     Select-Object -First 1
 
 if (-not $neutAsset) {
-    throw "Geen Windows-ZIP gevonden in release $($release.tag_name). Publiceer bijvoorbeeld neut-windows-x64.zip als Release asset."
+    throw @"
+Geen Windows-ZIP gevonden in GitHub Release $($release.tag_name).
+
+Publiceer bijvoorbeeld deze asset:
+  neut-windows-x64.zip
+"@
 }
 
-$zipPath = Join-Path $env:TEMP $neutAsset.name
+$neutZip = Join-Path $env:TEMP $neutAsset.name
 
 Write-Host "Downloading $($neutAsset.name)..." -ForegroundColor Cyan
 
 Invoke-WebRequest `
     -Uri $neutAsset.browser_download_url `
-    -OutFile $zipPath `
+    -OutFile $neutZip `
     -UseBasicParsing
 
-if (-not (Test-Path $zipPath)) {
-    throw "Neut-ZIP werd niet gedownload."
+if (-not (Test-Path $neutZip)) {
+    throw "De Neut-ZIP werd niet gedownload."
 }
 
-if ((Get-Item $zipPath).Length -lt 1000) {
-    throw "De gedownloade Neut-ZIP is verdacht klein."
+if ((Get-Item $neutZip).Length -lt 1000) {
+    throw "De Neut-ZIP is verdacht klein."
 }
+
+Write-Host "Extracting Neut..." -ForegroundColor Cyan
 
 Expand-Archive `
-    -Path $zipPath `
+    -Path $neutZip `
     -DestinationPath $installDir `
     -Force
 
-Remove-Item $zipPath -Force
+Remove-Item $neutZip -Force
 
-if (-not (Test-Path (Join-Path $installDir "neut.exe"))) {
-    throw "neut.exe werd niet gevonden in $installDir. Controleer de inhoud van je release-ZIP."
+$neutExe = Join-Path $installDir "neut.exe"
+
+if (-not (Test-Path $neutExe)) {
+    throw @"
+neut.exe werd niet gevonden in:
+
+$installDir
+
+Zorg ervoor dat je release-ZIP deze structuur heeft:
+
+neut-windows-x64.zip
+└── neut.exe
+"@
 }
 
+Write-Host "Neut installed in $installDir" -ForegroundColor Green
+
 # ------------------------------------------------------------
-# 2. Controleer GCC
+# 2. GCC controleren en automatisch installeren
 # ------------------------------------------------------------
+
+$systemGcc = Get-Command gcc -ErrorAction SilentlyContinue
+
+$portableGcc = Join-Path $installDir "mingw64\bin\gcc.exe"
+$msysGcc = "C:\msys64\ucrt64\bin\gcc.exe"
 
 $hasGcc =
-    $null -ne (Get-Command gcc -ErrorAction SilentlyContinue) -or
-    (Test-Path (Join-Path $installDir "mingw64\bin\gcc.exe")) -or
-    (Test-Path "C:\msys64\ucrt64\bin\gcc.exe")
+    ($null -ne $systemGcc) -or
+    (Test-Path $portableGcc) -or
+    (Test-Path $msysGcc)
 
 if ($hasGcc) {
-    Write-Host "GCC found." -ForegroundColor Green
+    Write-Host "GCC already installed." -ForegroundColor Green
 }
 else {
-    Write-Warning "No GCC compiler was found."
-    Write-Warning "Install GCC separately, or add a verified GCC ZIP as a GitHub Release asset."
+    Write-Host "No GCC compiler found. Downloading portable GCC..." `
+        -ForegroundColor Yellow
+
+    $gccAsset = $release.assets |
+        Where-Object {
+            $_.name -eq $gccAssetName
+        } |
+        Select-Object -First 1
+
+    if (-not $gccAsset) {
+        throw @"
+De GCC-asset ontbreekt in GitHub Release $($release.tag_name).
+
+Publiceer deze asset exact met deze naam:
+
+$gccAssetName
+
+De ZIP moet na uitpakken dit bestand bevatten:
+
+mingw64\bin\gcc.exe
+"@
+    }
+
+    $gccZip = Join-Path $env:TEMP $gccAssetName
+
+    Write-Host "Downloading $gccAssetName..." -ForegroundColor Cyan
+
+    Invoke-WebRequest `
+        -Uri $gccAsset.browser_download_url `
+        -OutFile $gccZip `
+        -UseBasicParsing
+
+    if (-not (Test-Path $gccZip)) {
+        throw "De GCC-ZIP werd niet gedownload."
+    }
+
+    if ((Get-Item $gccZip).Length -lt 100000) {
+        throw "De GCC-ZIP is verdacht klein."
+    }
+
+    Write-Host "Extracting portable GCC..." -ForegroundColor Cyan
+
+    Expand-Archive `
+        -Path $gccZip `
+        -DestinationPath $installDir `
+        -Force
+
+    Remove-Item $gccZip -Force
+
+    if (-not (Test-Path $portableGcc)) {
+        throw @"
+gcc.exe werd niet gevonden na het uitpakken.
+
+Verwachte locatie:
+
+$portableGcc
+
+Zorg ervoor dat je GCC-ZIP deze structuur heeft:
+
+neut-mingw64.zip
+└── mingw64
+    └── bin
+        └── gcc.exe
+"@
+    }
+
+    Write-Host "Portable GCC installed in $installDir\mingw64" `
+        -ForegroundColor Green
 }
 
 # ------------------------------------------------------------
-# 3. Voeg Neut en portable GCC toe aan User PATH
+# 3. Neut en GCC toevoegen aan User PATH
 # ------------------------------------------------------------
+
+Write-Host "Updating user PATH..." -ForegroundColor Cyan
 
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 
 if ([string]::IsNullOrWhiteSpace($userPath)) {
-    $userPath = ""
+    $pathEntries = @()
 }
-
-$pathEntries = $userPath -split ";" |
-    Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+else {
+    $pathEntries = $userPath -split ";" |
+        Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_)
+        }
+}
 
 $pathsToAdd = @(
     $installDir
 )
 
-$portableGccPath = Join-Path $installDir "mingw64\bin"
+$portableGccDir = Join-Path $installDir "mingw64\bin"
 
-if (Test-Path $portableGccPath) {
-    $pathsToAdd += $portableGccPath
+if (Test-Path $portableGccDir) {
+    $pathsToAdd += $portableGccDir
 }
 
 foreach ($pathToAdd in $pathsToAdd) {
+    $normalizedPathToAdd = $pathToAdd.TrimEnd("\").ToLowerInvariant()
+
     $alreadyExists = $pathEntries |
-        Where-Object { $_.TrimEnd("\") -ieq $pathToAdd.TrimEnd("\") }
+        Where-Object {
+            $_.Trim().TrimEnd("\").ToLowerInvariant() -eq $normalizedPathToAdd
+        }
 
     if (-not $alreadyExists) {
         $pathEntries += $pathToAdd
@@ -115,48 +243,78 @@ $newUserPath = $pathEntries -join ";"
     "User"
 )
 
+# Update ook de huidige PowerShell-sessie.
+$currentMachinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+
+if ([string]::IsNullOrWhiteSpace($currentMachinePath)) {
+    $env:Path = $newUserPath
+}
+else {
+    $env:Path = "$newUserPath;$currentMachinePath"
+}
+
+Write-Host "User PATH updated." -ForegroundColor Green
+
 # ------------------------------------------------------------
-# 4. Installeer de VS Code-extensie
+# 4. VS Code-extensie installeren
 # ------------------------------------------------------------
 
-$vscodeExtensionsDir = Join-Path $env:USERPROFILE ".vscode\extensions"
+$vscodeExtensionsDir = Join-Path `
+    $env:USERPROFILE `
+    ".vscode\extensions"
 
 if (Test-Path $vscodeExtensionsDir) {
-    Write-Host "Installing Neut VS Code extension..." -ForegroundColor Cyan
+    Write-Host "Installing Neut VS Code extension..." `
+        -ForegroundColor Cyan
 
-    $extDir = Join-Path `
+    $extensionDir = Join-Path `
         $vscodeExtensionsDir `
         "neut-language-1.0.0"
 
+    $syntaxDir = Join-Path $extensionDir "syntaxes"
+    $snippetDir = Join-Path $extensionDir "snippets"
+
     New-Item `
         -ItemType Directory `
-        -Path $extDir `
+        -Path $extensionDir `
         -Force | Out-Null
 
     New-Item `
         -ItemType Directory `
-        -Path (Join-Path $extDir "syntaxes") `
+        -Path $syntaxDir `
         -Force | Out-Null
 
     New-Item `
         -ItemType Directory `
-        -Path (Join-Path $extDir "snippets") `
+        -Path $snippetDir `
         -Force | Out-Null
 
-    # Pas "vscode-neut" aan als je extensiebestanden ergens anders staan.
-    $extensionRoot = "https://raw.githubusercontent.com/$repo/main/vscode-neut"
+    $extensionFiles = @(
+        @{
+            Remote = "package.json"
+            Local = "package.json"
+        },
+        @{
+            Remote = "language-configuration.json"
+            Local = "language-configuration.json"
+        },
+        @{
+            Remote = "icon.png"
+            Local = "icon.png"
+        },
+        @{
+            Remote = "syntaxes/neut.tmLanguage.json"
+            Local = "syntaxes/neut.tmLanguage.json"
+        },
+        @{
+            Remote = "snippets/neut.code-snippets"
+            Local = "snippets/neut.code-snippets"
+        }
+    )
 
-    $extensionFiles = @{
-        "package.json" = "package.json"
-        "language-configuration.json" = "language-configuration.json"
-        "icon.png" = "icon.png"
-        "syntaxes/neut.tmLanguage.json" = "syntaxes/neut.tmLanguage.json"
-        "snippets/neut.code-snippets" = "snippets/neut.code-snippets"
-    }
-
-    foreach ($file in $extensionFiles.GetEnumerator()) {
-        $remotePath = "$extensionRoot/$($file.Key)"
-        $localPath = Join-Path $extDir $file.Value
+    foreach ($file in $extensionFiles) {
+        $remoteUrl = "$extensionRoot/$($file.Remote)"
+        $localPath = Join-Path $extensionDir $file.Local
         $localDirectory = Split-Path $localPath -Parent
 
         New-Item `
@@ -164,19 +322,37 @@ if (Test-Path $vscodeExtensionsDir) {
             -Path $localDirectory `
             -Force | Out-Null
 
-        Write-Host "Downloading $($file.Key)..."
+        Write-Host "Downloading $($file.Remote)..." `
+            -ForegroundColor DarkCyan
 
         Invoke-WebRequest `
-            -Uri $remotePath `
+            -Uri $remoteUrl `
             -OutFile $localPath `
             -UseBasicParsing
     }
+
+    if (-not (Test-Path (Join-Path $extensionDir "package.json"))) {
+        throw "VS Code package.json werd niet geïnstalleerd."
+    }
+
+    Write-Host "VS Code extension installed." -ForegroundColor Green
 }
 else {
-    Write-Host "VS Code extensions directory not found; skipping VS Code extension." `
+    Write-Host "VS Code not found. Skipping extension installation." `
         -ForegroundColor Yellow
 }
 
+# ------------------------------------------------------------
+# Klaar
+# ------------------------------------------------------------
+
 Write-Host ""
-Write-Host "Neut installed successfully!" -ForegroundColor Green
-Write-Host "Restart your terminal and run: neut yourfile.neut" -ForegroundColor Yellow
+Write-Host "Neut, GCC and VS Code extension installed successfully!" `
+    -ForegroundColor Green
+
+Write-Host ""
+Write-Host "Open a new terminal and test with:" `
+    -ForegroundColor Yellow
+
+Write-Host "  neut --version" -ForegroundColor White
+Write-Host "  gcc --version" -ForegroundColor White
