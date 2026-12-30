@@ -2,8 +2,9 @@
 
 Write-Host "Installing Neut Programming Language..." -ForegroundColor Cyan
 
-$installDir = "$env:LOCALAPPDATA\Neut"
-New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+# ------------------------------------------------------------
+# Configuratie
+# ------------------------------------------------------------
 
 # 1. Download neut.exe + ingebouwde Raylib 3D SDK
 $repo = "thorbendegrave-ux/neut"

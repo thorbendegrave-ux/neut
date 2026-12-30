@@ -1,1 +1,4 @@
-*.neut linguist-language=Python
+*.neut linguist-detectable=true
+*.neut linguist-language=Neut
+*.c linguist-vendored
+docs/** linguist-documentation
