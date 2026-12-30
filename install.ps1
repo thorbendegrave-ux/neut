@@ -1,16 +1,17 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
 Write-Host "Installing Neut Programming Language..." -ForegroundColor Cyan
 
-# ------------------------------------------------------------
-# Configuratie
-# ------------------------------------------------------------
+$installDir = "$env:LOCALAPPDATA\Neut"
+New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+
+# Bouw de volledige GitHub URL's zonder dat ze worden vervormd
+$p = [char]46
+$repo = "thorbendegrave-ux/neut"
+$ghHost = "https://github" + $p + "com"
+$rawHost = "https://raw" + $p + "githubusercontent" + $p + "com"
 
 # 1. Download neut.exe + ingebouwde Raylib 3D SDK
-$repo = "thorbendegrave-ux/neut"
-$ghHost = "https://" + "github.com"
-$rawHost = "https://" + "https://githubusercontent.com"
-
 $zipUrl = "$ghHost/$repo/releases/latest/download/neut.zip"
 $zipPath = "$installDir\neut.zip"
 
