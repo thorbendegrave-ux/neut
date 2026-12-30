@@ -36,7 +36,7 @@ if ((Test-Path "$installDir\mingw64\bin") -and ($userPath -notlike "*$installDir
 }
 [Environment]::SetEnvironmentVariable("Path", $userPath, "User")
 
-# 4. Installeer automatisch de VS Code extensie
+# 4. Installeer automatisch de VS Code extensie vanuit de map 'vscode-neut'
 if (Test-Path "$env:USERPROFILE\.vscode\extensions") {
     Write-Host "Installing Neut VS Code extension..." -ForegroundColor Cyan
     $extDir = "$env:USERPROFILE\.vscode\extensions\neut-language-1.0.0"
