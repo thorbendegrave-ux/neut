@@ -7,7 +7,10 @@ New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 
 # 1. Download neut.exe + ingebouwde Raylib 3D SDK
 $repo = "thorbendegrave-ux/neut"
-$zipUrl = "https://github.com"
+$ghHost = "https://" + "github.com"
+$rawHost = "https://" + "https://githubusercontent.com"
+
+$zipUrl = "$ghHost/$repo/releases/latest/download/neut.zip"
 $zipPath = "$installDir\neut.zip"
 
 Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
@@ -18,7 +21,7 @@ Remove-Item $zipPath -Force
 $hasGcc = (Get-Command gcc -ErrorAction SilentlyContinue) -or (Test-Path "$installDir\mingw64\bin\gcc.exe") -or (Test-Path "C:\msys64\ucrt64\bin\gcc.exe")
 if (-not $hasGcc) {
     Write-Host "No C compiler found. Downloading portable GCC compiler (one-time setup)..." -ForegroundColor Yellow
-    $gccUrl = "https://github.com"
+    $gccUrl = "$ghHost/$repo/releases/latest/download/neut-mingw64.zip"
     $gccZip = "$env:TEMP\neut-mingw64.zip"
     Invoke-WebRequest -Uri $gccUrl -OutFile $gccZip -UseBasicParsing
     Expand-Archive -Path $gccZip -DestinationPath $installDir -Force
@@ -42,7 +45,7 @@ if (Test-Path "$env:USERPROFILE\.vscode\extensions") {
     $extDir = "$env:USERPROFILE\.vscode\extensions\neut-language-1.0.0"
     New-Item -ItemType Directory -Path "$extDir\syntaxes", "$extDir\snippets" -Force | Out-Null
     
-    $baseUrl = "https://githubusercontent.com"
+    $baseUrl = "$rawHost/$repo/main/vscode-neut"
     
     Invoke-WebRequest "$baseUrl/package.json" -OutFile "$extDir\package.json" -UseBasicParsing
     Invoke-WebRequest "$baseUrl/language-configuration.json" -OutFile "$extDir\language-configuration.json" -UseBasicParsing
