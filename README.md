@@ -128,7 +128,7 @@ Because Neut compiles straight to native C machine code without interpreter over
 * **Zero-Config Toolchain:** Automatically installs the Raylib 3D SDK, a portable MinGW-w64 GCC compiler (if needed), and the VS Code extension.
 * **Built-in 3D & Voxel Engine:** Native support for cameras, primitives (`cube`, `sphere`, `grid`), Perlin noise, raw vertex rendering (`rlVertex3f`), and chunked voxel worlds.
 * **Standalone Binaries:** Distribute your games and tools as single `.exe` files—players don't need Neut installed to run your creations.
-* **Full Documentation Wiki:** Browse all functions and syntax guides on the **[Neut Documentation Wiki](https://github.io)**.
+* **Full Documentation Wiki:** Browse all functions and syntax guides on the **[Neut Documentation Wiki](https://thorbendegrave-ux.github.io/neut/#wiki)**.
 
 ---
 
