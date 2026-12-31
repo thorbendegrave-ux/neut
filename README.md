@@ -4,10 +4,10 @@
 
 **Native C Performance • Python-Inspired Syntax • Built-in 3D & Voxel Engine**
 
-[![Version](https://shields.io)](https://github.com)
-[![Platform](https://shields.io)](https://github.com)
-[![Engine](https://shields.io)](https://github.com)
-[![Docs](https://shields.io)](https://github.io)
+[![Version](https://shields.io)](https://github.com/thorbendegrave-ux/neut/releases/tag/Neut_v2.0.1)
+[![Platform](https://shields.io)](https://thorbendegrave-ux.github.io/neut/#top)
+[![Engine](https://shields.io)](https://thorbendegrave-ux.github.io/neut/#sec-3d)
+[![Docs](https://shields.io)](https://thorbendegrave-ux.github.io/neut/#wiki)
 
 </div>
 
