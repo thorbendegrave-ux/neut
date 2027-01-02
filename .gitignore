@@ -1,9 +1,7 @@
+*.bak
+*_backup.c
 .temp_neut*
-*.o
-itch-teaser/
-neut-website.zip
-neut.exe
-neut.zip
-sdk/
-
-*.zip
+bench_*
+benchmark*
+jit_bench*
+*.gch

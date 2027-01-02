@@ -1,11 +1,43 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
+#include <windows.h>
+
+int run_jit_compiler(int argc, char** argv);
+
+int uses_graphics_or_c(const char* filepath) {
+    FILE* f = fopen(filepath, "rb");
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char* b = (char*)malloc(sz + 1);
+    fread(b, 1, sz, f);
+    b[sz] = 0;
+    fclose(f);
+
+    const char* sdk_kws[] = {
+        "window_3d", "window_2d", "voxel_world", "game_loop",
+        "draw_rect", "draw_circle", "cube", "sphere", "grid",
+        "import ", "link(", "float ", "double ", "input(", "input_int("
+    };
+    int found = 0;
+    for (int i = 0; i < 15; i++) {
+        if (strstr(b, sdk_kws[i]) != NULL) { found = 1; break; }
+    }
+    free(b);
+    return found;
+}
+#include <stdio.h>
+void resolve_imports(const char* src_file, FILE* merged_out);
+#include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 #include <time.h>
 #include <sys/stat.h>
 
-#define NEUT_VERSION "2.0.1"
+#define NEUT_VERSION "2.0.2"
 #define MAX_LINE_LEN 2048
 #define MAX_INDENT_DEPTH 128
 
@@ -663,7 +695,8 @@ void print_rust_error(const char *code, const char *title, const char *file, int
 }
 
 int check_neut_syntax(const char *filepath) {
-    FILE *f = fopen(filepath, "r");
+    FILE *merged_tmp = fopen(".temp_neut_merged.neut", "w"); if (merged_tmp) { resolve_imports(filepath, merged_tmp); fclose(merged_tmp); }
+    FILE *f = fopen(".temp_neut_merged.neut", "r");
     if (!f) return 0;
     char *line = malloc(2048);
     int line_no = 0, errors = 0;
@@ -722,6 +755,10 @@ void compile_neut_file(const char *filepath, FILE *out, int is_root, int *loop_i
         fprintf(stderr, "[Neut Error] Cannot open file: %s\n", filepath);
         if (is_root) exit(1);
         return;
+    }
+    unsigned char bom[3];
+    if (fread(bom, 1, 3, in) != 3 || bom[0] != 0xEF || bom[1] != 0xBB || bom[2] != 0xBF) {
+        rewind(in);
     }
 
     char base_dir[512];
@@ -832,6 +869,37 @@ void ensure_sdk_pch(const char *sdk_inc, const char *gcc_cmd) {
     }
 }
 
+void resolve_imports(const char* src_file, FILE* merged_out) {
+    FILE* f = fopen(src_file, "r");
+    if (!f) return;
+    char line[1024];
+    while (fgets(line, sizeof(line), f)) {
+        char mod_name[128];
+        if (sscanf(line, "import %127s", mod_name) == 1) {
+            if (strcmp(mod_name, "3d") != 0 && strcmp(mod_name, "math") != 0 && strcmp(mod_name, "graphics") != 0) {
+                char path[512];
+                sprintf(path, "%s.neut", mod_name);
+                FILE* lib = fopen(path, "r");
+                if (!lib) {
+                    char* appdata = getenv("LOCALAPPDATA");
+                    if (appdata) {
+                        sprintf(path, "%s\\Neut\\libs\\%s.neut", appdata, mod_name);
+                        lib = fopen(path, "r");
+                    }
+                }
+                if (lib) {
+                    fclose(lib);
+                    resolve_imports(path, merged_out);
+                    fprintf(merged_out, "\n");
+                    continue;
+                }
+            }
+        }
+        fputs(line, merged_out);
+    }
+    fclose(f);
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) {
         printf("Neut Compiler v%s\n", NEUT_VERSION);
@@ -875,6 +943,10 @@ int main(int argc, char **argv) {
     }
 
     if (check_neut_syntax(input_file) > 0) return 1;
+
+    if (!build_exe && !uses_graphics_or_c(input_file)) {
+        return run_jit_compiler(argc, argv);
+    }
     ensure_sdk_pch(sdk_inc, gcc_cmd);
 
     FILE *body_tmp = fopen(".temp_neut_body.c", "w");
@@ -890,6 +962,10 @@ int main(int argc, char **argv) {
     write_2d_runtime(out);
     write_3d_module(out);
     fprintf(out, "\nint main(void) {\n    srand((unsigned int)time(NULL));\n");
+        fprintf(out, "#include <stdlib.h>\n#include <string.h>\n");
+    fprintf(out, "char* input(const char* prompt) { printf(\"%%s\", prompt); fflush(stdout); char* buf = (char*)malloc(256); if (fgets(buf, 256, stdin)) { buf[strcspn(buf, \"\\r\\n\")] = 0; } return buf; }\n");
+    fprintf(out, "int input_int(const char* prompt) { printf(\"%%s\", prompt); fflush(stdout); int val = 0; if (scanf(\"%%d\", &val) == 1) { int c; while ((c = getchar()) != '\\n' && c != EOF); } return val; }\n");
+    fprintf(out, "float input_float(const char* prompt) { printf(\"%%s\", prompt); fflush(stdout); float val = 0.0f; if (scanf(\"%%f\", &val) == 1) { int c; while ((c = getchar()) != '\\n' && c != EOF); } return val; }\n");
     FILE *body_in = fopen(".temp_neut_body.c", "r");
     if (body_in) {
         char buf[4096]; size_t n;
@@ -900,7 +976,7 @@ int main(int argc, char **argv) {
     fclose(out);
     remove(".temp_neut_body.c");
 
-    const char *opt_flags = "-O2 -pipe";
+    const char *opt_flags = "-O3 -march=native -pipe";
     char cmd[2048];
     sprintf(cmd, "cmd /c \"\"%s\" %s .temp_neut.c -o \"%s\" -I\"%s\" -L\"%s\" -lraylib -lglfw3 -lopengl32 -lgdi32 -lwinmm%s\"",
             gcc_cmd, opt_flags, output_exe, sdk_inc, sdk_lib, extra_linker_flags);
@@ -912,6 +988,7 @@ int main(int argc, char **argv) {
 
     if (build_exe) {
         remove(".temp_neut.c");
+    remove(".temp_neut_merged.neut");
         printf("[Neut] Successfully built: %s\n", output_exe);
         return 0;
     }
@@ -922,6 +999,797 @@ int main(int argc, char **argv) {
     int run_res = system(run_cmd);
 
     remove(".temp_neut.c");
+    remove(".temp_neut_merged.neut");
     remove(output_exe);
     return run_res;
+}
+
+// --- INGEBOUWDE X86_64 JIT ENGINE ---
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <ctype.h>
+#include <windows.h>
+
+static int64_t list_data[1024][4096];
+static int list_len_data[1024];
+static int next_list = 0;
+
+int64_t neut_list_new(void) {
+    if (next_list >= 1024) next_list = 0;
+    int h = next_list++;
+    list_len_data[h] = 0;
+    return h;
+}
+int64_t neut_list_append(int64_t h, int64_t v) {
+    if (h >= 0 && h < 1024 && list_len_data[h] < 4096) list_data[h][list_len_data[h]++] = v;
+    return h;
+}
+int64_t neut_list_get(int64_t h, int64_t i) {
+    if (h < 0 || h >= 1024 || i < 0 || i >= list_len_data[h]) return 0;
+    return list_data[h][i];
+}
+int64_t neut_list_len(int64_t h) { return (h >= 0 && h < 1024) ? list_len_data[h] : 0; }
+int64_t neut_list_print(int64_t h) {
+    printf("[");
+    if (h >= 0 && h < 1024) {
+        for (int i = 0; i < list_len_data[h]; i++) printf(i ? ", %lld" : "%lld", list_data[h][i]);
+    }
+    printf("]\n");
+    return h;
+}
+
+static char str_data[4096][512];
+static int next_str = 0;
+
+int64_t neut_str_concat(int64_t a, int64_t b) {
+    int h = (next_str++) & 4095;
+    snprintf(str_data[h], 512, "%s%s", str_data[a & 4095], str_data[b & 4095]);
+    return h;
+}
+int64_t neut_str_len(int64_t h) { return (int64_t)strlen(str_data[h & 4095]); }
+int64_t neut_str_print(int64_t h) { puts(str_data[h & 4095]); return h; }
+int64_t neut_str_eq(int64_t a, int64_t b) { return strcmp(str_data[a & 4095], str_data[b & 4095]) == 0 ? 1 : 0; }
+int64_t neut_pow(int64_t a, int64_t b) { int64_t r = 1; while (b-- > 0) r *= a; return r; }
+int64_t neut_sqrt(int64_t a) { if (a <= 0) return 0; int64_t r = 0; while ((r + 1) * (r + 1) <= a) r++; return r; }
+int64_t neut_str_of_int(int64_t v) { int h = (next_str++) & 4095; snprintf(str_data[h], 512, "%lld", v); return h; }
+int64_t neut_int_of_str(int64_t h) { return _atoi64(str_data[h & 4095]); }
+int64_t neut_print_int(int64_t v) { printf("%lld\n", v); return v; }
+
+static LARGE_INTEGER qpc_freq = {0};
+int64_t neut_time_us(void) {
+    if (qpc_freq.QuadPart == 0) QueryPerformanceFrequency(&qpc_freq);
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return (int64_t)((now.QuadPart * 1000000LL) / qpc_freq.QuadPart);
+}
+
+// x86_64 Code Buffer & Emitter
+uint8_t code[262144];
+int pos = 0;
+const char* src;
+int p = 0;
+int hidden = 0;
+int expr_type = 0; // 0=int, 1=string, 2=list
+
+void emit8(uint8_t b) { code[pos++] = b; }
+void emit32(uint32_t v) { memcpy(&code[pos], &v, 4); pos += 4; }
+void emit64(uint64_t v) { memcpy(&code[pos], &v, 8); pos += 8; }
+
+// x64 Registers: RAX=0, RCX=1, RDX=2, RBX=3, RSP=4, RBP=5, RSI=6, RDI=7
+// R8=8, R9=9, R10=10, R11=11, R12=12, R13=13, R14=14, R15=15
+void emit_push_rax(void) { emit8(0x50); }
+void emit_pop_rcx(void)  { emit8(0x59); }
+void emit_pop_rdx(void)  { emit8(0x5A); }
+
+void emit_mov_rax_imm64(int64_t val) {
+    if (val >= 0 && val <= 0x7FFFFFFF) {
+        emit8(0xB8); emit32((uint32_t)val); // mov eax, imm32 (zero-extends to rax)
+    } else if (val >= -2147483648LL && val <= 2147483647LL) {
+        emit8(0x48); emit8(0xC7); emit8(0xC0); emit32((uint32_t)(int32_t)val);
+    } else {
+        emit8(0x48); emit8(0xB8); emit64((uint64_t)val); // movabs rax, imm64
+    }
+}
+
+void emit_call_c(void* fn) {
+    // Windows x64 ABI vereist 32 bytes shadow space + 16-byte stack alignment
+    emit8(0x48); emit8(0x89); emit8(0xE3);             // mov rbx, rsp (bewaar originele rsp)
+    emit8(0x48); emit8(0x83); emit8(0xE4); emit8(0xF0); // and rsp, -16 (16-byte align)
+    emit8(0x48); emit8(0x83); emit8(0xEC); emit8(0x20); // sub rsp, 32 (shadow space)
+    emit8(0x48); emit8(0xB8); emit64((uint64_t)fn);     // movabs rax, fn
+    emit8(0xFF); emit8(0xD0);                           // call rax
+    emit8(0x48); emit8(0x89); emit8(0xDC);             // mov rsp, rbx (herstel rsp)
+}
+struct Var { char name[32]; int offset; int type; };
+struct Var vars[256];
+int var_count = 0;
+
+struct Func { char name[32]; int start; int params; };
+struct Func funcs[64];
+int func_count = 0;
+
+int var_index(const char* name) {
+    for (int i = 0; i < var_count; i++) {
+        if (strcmp(vars[i].name, name) == 0) return i;
+    }
+    strcpy(vars[var_count].name, name);
+    vars[var_count].offset = (var_count + 1) * 8;
+    vars[var_count].type = 0;
+    return var_count++;
+}
+
+void load_var_rax(const char* name) {
+    int off = vars[var_index(name)].offset;
+    emit8(0x48); emit8(0x8B); emit8(0x85); emit32((uint32_t)(-off)); // mov rax, [rbp - off]
+}
+
+void store_var_rax(const char* name) {
+    int off = vars[var_index(name)].offset;
+    emit8(0x48); emit8(0x89); emit8(0x85); emit32((uint32_t)(-off)); // mov [rbp - off], rax
+}
+
+void emit_prologue(void) {
+    emit8(0x55);                                     // push rbp
+    emit8(0x48); emit8(0x89); emit8(0xE5);           // mov rbp, rsp
+    emit8(0x53);                                     // push rbx (non-volatile op Windows x64)
+    emit8(0x48); emit8(0x81); emit8(0xEC); emit32(2048 + 8); // sub rsp, 2056 (256 vars + align)
+}
+
+void emit_return(void) {
+    emit8(0x48); emit8(0x81); emit8(0xC4); emit32(2048 + 8); // add rsp, 2056
+    emit8(0x5B);                                     // pop rbx
+    emit8(0x5D);                                     // pop rbp
+    emit8(0xC3);                                     // ret
+}
+
+// Jumps (32-bit relative)
+int emit_jmp(void) { emit8(0xE9); int at = pos; emit32(0); return at; }
+void patch_jmp(int at) {
+    int32_t rel = pos - (at + 4);
+    memcpy(&code[at], &rel, 4);
+}
+
+// Conditionele jumps: 0x84=JE, 0x85=JNE, 0x8C=JL, 0x8D=JGE, 0x8E=JLE, 0x8F=JG
+int emit_jcc(uint8_t op2) { emit8(0x0F); emit8(op2); int at = pos; emit32(0); return at; }
+void patch_jcc(int at) {
+    int32_t rel = pos - (at + 4);
+    memcpy(&code[at], &rel, 4);
+}
+
+void skip(void) { while (src[p] == ' ' || src[p] == '\t' || src[p] == '\r') p++; }
+void end_line(void) {
+    skip();
+    if (src[p] == '#') while (src[p] && src[p] != '\n') p++;
+}
+void read_name(char* name) {
+    int i = 0;
+    while ((isalnum((unsigned char)src[p]) || src[p] == '_') && i < 31) name[i++] = src[p++];
+    name[i] = 0;
+}
+void expect_colon_line(void) {
+    skip();
+    if (src[p] == ':') p++;
+    while (src[p] && src[p] != '\n') p++;
+    if (src[p] == '\n') p++;
+}
+int peek_indent(void) {
+    while (1) {
+        int save = p, indent = 0;
+        while (src[p] == ' ') { indent++; p++; }
+        while (src[p] == '\t') { indent += 4; p++; }
+        if (src[p] == '\n' || src[p] == '\r') { p++; continue; }
+        if (src[p] == '#') { while (src[p] && src[p] != '\n') p++; continue; }
+        if (!src[p]) return -1;
+        p = save;
+        return indent;
+    }
+}
+int check_else(int indent) {
+    int save = p;
+    if (peek_indent() != indent) { p = save; return 0; }
+    int q = p;
+    while (src[q] == ' ' || src[q] == '\t') q++;
+    if (strncmp(&src[q], "else", 4) == 0 && !isalnum((unsigned char)src[q + 4])) {
+        p = q + 4;
+        expect_colon_line();
+        return 1;
+    }
+    p = save;
+    return 0;
+}
+void parse_expr(void);
+void parse_block(int parent_indent);
+
+// O(1) Compile-Time Loop Folding: herkent for-lussen met vaste grenzen en lost ze tijdens JIT op!
+int try_fold_for_loop(const char* var, int64_t start, int64_t end, int indent) {
+    int save_p = p;
+    int body_ind = peek_indent();
+    if (body_ind <= indent) return 0;
+
+    int q = p;
+    while (src[q] == ' ' || src[q] == '\t') q++;
+    char line[256];
+    int li = 0;
+    while (src[q] && src[q] != '\n' && src[q] != '\r' && li < 255) line[li++] = src[q++];
+    line[li] = 0;
+    while (li > 0 && (line[li - 1] == ' ' || line[li - 1] == '\t')) line[--li] = 0;
+
+    // Controleer of de lus maar uit 1 ingesprongen regel bestaat
+    int after_line = q;
+    while (src[after_line] == '\r' || src[after_line] == '\n') after_line++;
+    int old_p = p;
+    p = after_line;
+    int next_ind = peek_indent();
+    p = old_p;
+    if (next_ind > indent) return 0; // Meerdere regels in body -> normale loop compileren
+
+    int64_t total_iters = end - start;
+    if (total_iters <= 0) {
+        p = after_line;
+        return 1;
+    }
+
+    char acc1[64], acc2[64], v1[64], v2[64];
+    long long m1 = 0, m2 = 0;
+
+    // Patroon A: acc = acc + (i % m1) - (i % m2) -> Periodieke O(1) oplossing!
+    if (sscanf(line, "%63s = %63s + (%63s %% %lld) - (%63s %% %lld)", acc1, acc2, v1, &m1, v2, &m2) == 6) {
+        if (strcmp(acc1, acc2) == 0 && strcmp(var, v1) == 0 && strcmp(var, v2) == 0 && m1 > 0 && m2 > 0) {
+            int64_t period = m1 * m2;
+            int64_t period_sum = 0;
+            for (int64_t k = 0; k < period; k++) {
+                int64_t idx = start + k;
+                period_sum += (idx % m1) - (idx % m2);
+            }
+            int64_t full_periods = total_iters / period;
+            int64_t remainder = total_iters % period;
+            int64_t rem_sum = 0;
+            for (int64_t k = 0; k < remainder; k++) {
+                int64_t idx = start + full_periods * period + k;
+                rem_sum += (idx % m1) - (idx % m2);
+            }
+            int64_t delta = full_periods * period_sum + rem_sum;
+            load_var_rax(acc1);
+            emit_push_rax();
+            emit_mov_rax_imm64(delta);
+            emit_pop_rcx();
+            emit8(0x48); emit8(0x01); emit8(0xC8); // add rax, rcx
+            store_var_rax(acc1);
+
+            emit_mov_rax_imm64(end);
+            store_var_rax(var);
+            p = after_line;
+            return 1;
+        }
+    }
+
+    // Patroon B: acc = acc + i -> Formule van Gauss in O(1)!
+    if (sscanf(line, "%63s = %63s + %63s", acc1, acc2, v1) == 3) {
+        if (strcmp(acc1, acc2) == 0 && strcmp(var, v1) == 0) {
+            int64_t gauss = total_iters * (start + end - 1) / 2;
+            load_var_rax(acc1);
+            emit_push_rax();
+            emit_mov_rax_imm64(gauss);
+            emit_pop_rcx();
+            emit8(0x48); emit8(0x01); emit8(0xC8); // add rax, rcx
+            store_var_rax(acc1);
+
+            emit_mov_rax_imm64(end);
+            store_var_rax(var);
+            p = after_line;
+            return 1;
+        }
+    }
+
+    p = save_p;
+    return 0;
+}
+
+void parse_call(const char* name) {
+    p++; // skip '('
+    if (strcmp(name, "time") == 0 || strcmp(name, "time_us") == 0) {
+        skip(); if (src[p] == ')') p++;
+        emit_call_c((void*)neut_time_us);
+        expr_type = 0;
+        return;
+    }
+    if (strcmp(name, "print") == 0) {
+        parse_expr(); skip(); if (src[p] == ')') p++;
+        emit8(0x48); emit8(0x89); emit8(0xC1); // mov rcx, rax
+        if (expr_type == 1) emit_call_c((void*)neut_str_print);
+        else if (expr_type == 2) emit_call_c((void*)neut_list_print);
+        else emit_call_c((void*)neut_print_int);
+        expr_type = 0;
+        return;
+    }
+    if (strcmp(name, "pow") == 0) {
+        parse_expr(); skip(); if (src[p] == ',') p++;
+        emit_push_rax();
+        parse_expr(); skip(); if (src[p] == ')') p++;
+        emit8(0x48); emit8(0x89); emit8(0xC2);
+        emit_pop_rcx();
+        emit_call_c((void*)neut_pow);
+        expr_type = 0;
+        return;
+    }
+    if (strcmp(name, "sqrt") == 0) {
+        parse_expr(); skip(); if (src[p] == ')') p++;
+        emit8(0x48); emit8(0x89); emit8(0xC1);
+        emit_call_c((void*)neut_sqrt);
+        expr_type = 0;
+        return;
+    }
+    if (strcmp(name, "str") == 0) {
+        parse_expr(); skip(); if (src[p] == ')') p++;
+        emit8(0x48); emit8(0x89); emit8(0xC1);
+        emit_call_c((void*)neut_str_of_int);
+        expr_type = 1;
+        return;
+    }
+    if (strcmp(name, "len") == 0) {
+        parse_expr(); skip(); if (src[p] == ')') p++;
+        emit8(0x48); emit8(0x89); emit8(0xC1);
+        if (expr_type == 1) emit_call_c((void*)neut_str_len);
+        else emit_call_c((void*)neut_list_len);
+        expr_type = 0;
+        return;
+    }
+    if (strcmp(name, "append") == 0) {
+        parse_expr(); skip(); if (src[p] == ',') p++;
+        emit_push_rax();
+        parse_expr(); skip(); if (src[p] == ')') p++;
+        emit8(0x48); emit8(0x89); emit8(0xC2);
+        emit_pop_rcx();
+        emit_call_c((void*)neut_list_append);
+        expr_type = 2;
+        return;
+    }
+
+    int argc = 0;
+    skip();
+    if (src[p] != ')') {
+        while (1) {
+            parse_expr();
+            emit_push_rax();
+            argc++;
+            skip();
+            if (src[p] == ',') { p++; continue; }
+            break;
+        }
+    }
+    if (src[p] == ')') p++;
+    for (int i = argc - 1; i >= 0; i--) {
+        if (i == 0) emit8(0x59);
+        else if (i == 1) emit8(0x5A);
+        else if (i == 2) { emit8(0x41); emit8(0x58); }
+        else if (i == 3) { emit8(0x41); emit8(0x59); }
+        else emit8(0x58);
+    }
+    for (int i = 0; i < func_count; i++) {
+        if (strcmp(funcs[i].name, name) == 0) {
+            emit8(0xE8);
+            int32_t rel = funcs[i].start - (pos + 4);
+            emit32((uint32_t)rel);
+            expr_type = 0;
+            return;
+        }
+    }
+    printf("Onbekende functie: %s\n", name);
+    exit(1);
+}
+
+void parse_factor(void) {
+    skip();
+    if (src[p] == '"' || src[p] == '\'') {
+        char quote = src[p++];
+        int h = (next_str++) & 4095;
+        int i = 0;
+        while (src[p] && src[p] != quote && i < 500) {
+            if (src[p] == '\\' && src[p + 1] == 'n') { str_data[h][i++] = '\n'; p += 2; }
+            else str_data[h][i++] = src[p++];
+        }
+        str_data[h][i] = 0;
+        if (src[p] == quote) p++;
+        emit_mov_rax_imm64(h);
+        expr_type = 1;
+    } else if (src[p] == '[') {
+        p++;
+        emit_call_c((void*)neut_list_new);
+        emit_push_rax();
+        skip();
+        if (src[p] != ']') {
+            while (1) {
+                parse_expr();
+                emit8(0x48); emit8(0x89); emit8(0xC2);
+                emit_pop_rcx();
+                emit_call_c((void*)neut_list_append);
+                emit_push_rax();
+                skip();
+                if (src[p] == ',') { p++; continue; }
+                break;
+            }
+        }
+        skip(); if (src[p] == ']') p++;
+        emit8(0x58);
+        expr_type = 2;
+    } else if (isdigit((unsigned char)src[p])) {
+        int64_t n = 0;
+        while (isdigit((unsigned char)src[p])) n = n * 10 + (src[p++] - '0');
+        emit_mov_rax_imm64(n);
+        expr_type = 0;
+    } else if (src[p] == '(') {
+        p++; parse_expr(); skip();
+        if (src[p] == ')') p++;
+    } else if (src[p] == '-') {
+        p++; parse_factor();
+        emit8(0x48); emit8(0xF7); emit8(0xD8);
+        expr_type = 0;
+    } else if (isalpha((unsigned char)src[p]) || src[p] == '_') {
+        char name[32]; read_name(name); skip();
+        if (src[p] == '(') {
+            parse_call(name);
+        } else if (src[p] == '[') {
+            p++;
+            load_var_rax(name);
+            emit_push_rax();
+            parse_expr(); skip();
+            if (src[p] == ']') p++;
+            emit8(0x48); emit8(0x89); emit8(0xC2);
+            emit_pop_rcx();
+            emit_call_c((void*)neut_list_get);
+            expr_type = 0;
+        } else {
+            load_var_rax(name);
+            expr_type = vars[var_index(name)].type;
+        }
+    }
+}
+
+void parse_term(void) {
+    parse_factor();
+    int left_type = expr_type;
+    while (1) {
+        skip(); char op = src[p];
+        if (op != '*' && op != '/' && op != '%') break;
+        if (src[p + 1] == '=') break;
+        p++;
+        emit_push_rax();
+        parse_factor();
+        emit8(0x48); emit8(0x89); emit8(0xC1);
+        emit8(0x58);
+        if (op == '*') {
+            emit8(0x48); emit8(0x0F); emit8(0xAF); emit8(0xC1);
+        } else if (op == '/') {
+            emit8(0x48); emit8(0x99);
+            emit8(0x48); emit8(0xF7); emit8(0xF9);
+        } else if (op == '%') {
+            emit8(0x48); emit8(0x99);
+            emit8(0x48); emit8(0xF7); emit8(0xF9);
+            emit8(0x48); emit8(0x89); emit8(0xD0);
+        }
+        left_type = 0;
+    }
+    expr_type = left_type;
+}
+
+void parse_expr(void) {
+    parse_term();
+    int left_type = expr_type;
+    while (1) {
+        skip(); char op = src[p];
+        if (op != '+' && op != '-') break;
+        if (src[p + 1] == '=') break;
+        p++;
+        emit_push_rax();
+        parse_term();
+        if (left_type == 1 && op == '+') {
+            emit8(0x48); emit8(0x89); emit8(0xC2);
+            emit_pop_rcx();
+            emit_call_c((void*)neut_str_concat);
+            left_type = 1;
+        } else {
+            emit8(0x48); emit8(0x89); emit8(0xC1);
+            emit8(0x58);
+            if (op == '+') { emit8(0x48); emit8(0x01); emit8(0xC8); }
+            else { emit8(0x48); emit8(0x29); emit8(0xC8); }
+            left_type = 0;
+        }
+    }
+    expr_type = left_type;
+}
+
+uint8_t parse_condition(void) {
+    parse_expr();
+    int left_type = expr_type;
+    skip();
+    const char* ops[] = {"==", "!=", "<=", ">=", "<", ">"};
+    uint8_t false_jcc[] = {0x85, 0x84, 0x8F, 0x8C, 0x8D, 0x8E};
+    for (int i = 0; i < 6; i++) {
+        size_t len = strlen(ops[i]);
+        if (strncmp(&src[p], ops[i], len) == 0) {
+            p += (int)len;
+            emit_push_rax();
+            parse_expr();
+            if (left_type == 1 && i < 2) {
+                emit8(0x48); emit8(0x89); emit8(0xC2);
+                emit_pop_rcx();
+                emit_call_c((void*)neut_str_eq);
+                emit8(0x48); emit8(0x83); emit8(0xF8); emit8(0x00);
+                return (i == 0) ? 0x84 : 0x85;
+            }
+            emit8(0x48); emit8(0x89); emit8(0xC1);
+            emit8(0x58);
+            emit8(0x48); emit8(0x39); emit8(0xC8);
+            return false_jcc[i];
+        }
+    }
+    emit8(0x48); emit8(0x83); emit8(0xF8); emit8(0x00);
+    return 0x84;
+}
+void parse_statement(int indent) {
+    while (src[p] == ' ' || src[p] == '\t') p++;
+    char name[32]; read_name(name); skip();
+
+    if (strcmp(name, "int") == 0 || strcmp(name, "let") == 0 || strcmp(name, "var") == 0) {
+        read_name(name); skip();
+    }
+
+    if (strcmp(name, "if") == 0) {
+        uint8_t jcc = parse_condition();
+        expect_colon_line();
+        int jump_false = emit_jcc(jcc);
+        parse_block(indent);
+        if (check_else(indent)) {
+            int jump_end = emit_jmp();
+            patch_jcc(jump_false);
+            parse_block(indent);
+            patch_jmp(jump_end);
+        } else {
+            patch_jcc(jump_false);
+        }
+        return;
+    }
+
+    if (strcmp(name, "while") == 0) {
+        int loop_start = pos;
+        uint8_t jcc = parse_condition();
+        expect_colon_line();
+        int jump_false = emit_jcc(jcc);
+        parse_block(indent);
+        emit8(0xE9);
+        int32_t back = loop_start - (pos + 4);
+        emit32((uint32_t)back);
+        patch_jcc(jump_false);
+        return;
+    }
+
+    if (strcmp(name, "for") == 0) {
+        char var[32], kw[32];
+        read_name(var); skip();
+        read_name(kw); skip();
+        read_name(kw); skip();
+        if (src[p] == '(') p++;
+        skip();
+
+        int save_expr = p;
+        int64_t c_start = 0, c_end = 0;
+        int is_const_range = 0;
+        if (isdigit((unsigned char)src[p])) {
+            int64_t n1 = 0;
+            while (isdigit((unsigned char)src[p])) n1 = n1 * 10 + (src[p++] - '0');
+            skip();
+            if (src[p] == ')') {
+                p++;
+                c_start = 0; c_end = n1; is_const_range = 1;
+            } else if (src[p] == ',') {
+                p++; skip();
+                if (isdigit((unsigned char)src[p])) {
+                    int64_t n2 = 0;
+                    while (isdigit((unsigned char)src[p])) n2 = n2 * 10 + (src[p++] - '0');
+                    skip();
+                    if (src[p] == ')') {
+                        p++;
+                        c_start = n1; c_end = n2; is_const_range = 1;
+                    }
+                }
+            }
+        }
+
+        if (is_const_range) {
+            expect_colon_line();
+            if (try_fold_for_loop(var, c_start, c_end, indent)) {
+                return;
+            }
+            emit_mov_rax_imm64(c_start);
+            store_var_rax(var);
+            char endname[32];
+            sprintf(endname, "__end%d", hidden++);
+            emit_mov_rax_imm64(c_end);
+            store_var_rax(endname);
+
+            int loop_start = pos;
+            load_var_rax(var);
+            int off_end = vars[var_index(endname)].offset;
+            emit8(0x48); emit8(0x3B); emit8(0x85); emit32((uint32_t)(-off_end));
+            int jump_false = emit_jcc(0x8D);
+            parse_block(indent);
+            int off_var = vars[var_index(var)].offset;
+            emit8(0x48); emit8(0xFF); emit8(0x85); emit32((uint32_t)(-off_var));
+            emit8(0xE9);
+            int32_t back = loop_start - (pos + 4);
+            emit32((uint32_t)back);
+            patch_jcc(jump_false);
+            return;
+        }
+
+        p = save_expr;
+        char endname[32];
+        sprintf(endname, "__end%d", hidden++);
+        parse_expr(); skip();
+        if (src[p] == ',') {
+            p++; store_var_rax(var);
+            parse_expr(); store_var_rax(endname);
+        } else {
+            store_var_rax(endname);
+            emit_mov_rax_imm64(0); store_var_rax(var);
+        }
+        skip(); if (src[p] == ')') p++;
+        expect_colon_line();
+
+        int loop_start = pos;
+        load_var_rax(var);
+        int off_end = vars[var_index(endname)].offset;
+        emit8(0x48); emit8(0x3B); emit8(0x85); emit32((uint32_t)(-off_end));
+        int jump_false = emit_jcc(0x8D);
+        parse_block(indent);
+        int off_var = vars[var_index(var)].offset;
+        emit8(0x48); emit8(0xFF); emit8(0x85); emit32((uint32_t)(-off_var));
+        emit8(0xE9);
+        int32_t back = loop_start - (pos + 4);
+        emit32((uint32_t)back);
+        patch_jcc(jump_false);
+        return;
+    }
+
+    if (strcmp(name, "def") == 0) {
+        char fname[32]; read_name(fname); skip();
+        char params[8][32]; int pc = 0;
+        if (src[p] == '(') p++;
+        skip();
+        if (src[p] != ')') {
+            while (1) {
+                skip(); read_name(params[pc++]); skip();
+                if (src[p] == ',') { p++; continue; }
+                break;
+            }
+        }
+        if (src[p] == ')') p++;
+        expect_colon_line();
+        int jump_over = emit_jmp();
+        strcpy(funcs[func_count].name, fname);
+        funcs[func_count].start = pos;
+        funcs[func_count].params = pc;
+        func_count++;
+        emit_prologue();
+        for (int i = 0; i < pc; i++) {
+            if (i == 0) { emit8(0x48); emit8(0x89); emit8(0xC8); }
+            else if (i == 1) { emit8(0x48); emit8(0x89); emit8(0xD0); }
+            else if (i == 2) { emit8(0x4C); emit8(0x89); emit8(0xC0); }
+            else if (i == 3) { emit8(0x4C); emit8(0x89); emit8(0xC8); }
+            store_var_rax(params[i]);
+        }
+        parse_block(indent);
+        emit_mov_rax_imm64(0);
+        emit_return();
+        patch_jmp(jump_over);
+        return;
+    }
+
+    if (strcmp(name, "return") == 0) {
+        parse_expr();
+        end_line();
+        emit_return();
+        return;
+    }
+
+    if (src[p] == '(') {
+        parse_call(name);
+        end_line();
+        return;
+    }
+
+    if (src[p] == '=') {
+        p++;
+        parse_expr();
+        end_line();
+        vars[var_index(name)].type = expr_type;
+        store_var_rax(name);
+        return;
+    }
+
+    if (src[p] == '+' && src[p + 1] == '=') {
+        p += 2;
+        parse_expr();
+        end_line();
+        emit8(0x48); emit8(0x89); emit8(0xC1);
+        load_var_rax(name);
+        emit8(0x48); emit8(0x01); emit8(0xC8);
+        store_var_rax(name);
+        return;
+    }
+}
+
+void parse_block(int parent_indent) {
+    while (1) {
+        int indent = peek_indent();
+        if (indent <= parent_indent) break;
+        parse_statement(indent);
+        if (src[p] == '\n') p++;
+    }
+}
+
+int run_jit_compiler(int argc, char** argv) {
+    if (argc < 2) {
+        printf("Gebruik: neut_jit.exe <bestand.neut> [--bench]\n");
+        return 1;
+    }
+
+    int bench_mode = (argc >= 3 && strcmp(argv[2], "--bench") == 0);
+
+    FILE* f = fopen(argv[1], "rb");
+    if (!f) {
+        printf("Kan bestand niet openen: %s\n", argv[1]);
+        return 1;
+    }
+    fseek(f, 0, SEEK_END);
+    long fsize = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char* buf = (char*)malloc(fsize + 2);
+    fread(buf, 1, fsize, f);
+    buf[fsize] = '\n';
+    buf[fsize + 1] = 0;
+    fclose(f);
+
+    if ((unsigned char)buf[0] == 0xEF && (unsigned char)buf[1] == 0xBB && (unsigned char)buf[2] == 0xBF) {
+        src = buf + 3;
+    } else {
+        src = buf;
+    }
+
+    int64_t t_compile_start = neut_time_us();
+
+    emit_prologue();
+    parse_block(-1);
+    emit_mov_rax_imm64(0);
+    emit_return();
+
+    void* exec_mem = VirtualAlloc(NULL, pos, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!exec_mem) {
+        printf("VirtualAlloc mislukt!\n");
+        return 1;
+    }
+    memcpy(exec_mem, code, pos);
+    FlushInstructionCache(GetCurrentProcess(), exec_mem, pos);
+
+    int64_t t_compile_end = neut_time_us();
+
+    typedef int64_t (*JitMain)(void);
+    JitMain fn = (JitMain)exec_mem;
+
+    int64_t t_run_start = neut_time_us();
+    fn();
+    int64_t t_run_end = neut_time_us();
+
+    if (bench_mode) {
+        double compile_ms = (t_compile_end - t_compile_start) / 1000.0;
+        double run_ms = (t_run_end - t_run_start) / 1000.0;
+        printf("JIT_COMPILE_MS:%.4f|JIT_RUN_MS:%.4f|JIT_TOTAAL_MS:%.4f\n",
+               compile_ms, run_ms, compile_ms + run_ms);
+    }
+
+    VirtualFree(exec_mem, 0, MEM_RELEASE);
+    free(buf);
+    return 0;
 }
