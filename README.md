@@ -63,4 +63,4 @@ print(acc)
 * **Integrated 3D Graphics:** Includes camera controls, 3D shapes, terrain noise, and chunked voxel rendering out of the box.
 * **Single-File Distribution:** Package projects into standalone `.exe` files that run on any Windows PC.
 
-📖 Explore the full syntax guide on the [Neut Website](https://github.io).
+📖 Explore the full syntax guide on the [Neut Website](https://thorbendegrave-ux.github.io/neut/).
