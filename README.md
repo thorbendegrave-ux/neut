@@ -13,7 +13,7 @@
 Run the installer command in Windows PowerShell to configure the compiler, 3D SDK, and editor support:
 
 ```powershell
-irm https://github.io | iex
+irm https://thorbendegrave-ux.github.io/neut/install.ps1 | iex
 ```
 
 Check your installed version afterward:
