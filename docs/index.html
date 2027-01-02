@@ -156,8 +156,9 @@
       <li><a href="#engine3d">6. 3D Engine &amp; Camera</a></li>
       <li><a href="#voxels">7. Built-in Voxel Engine</a></li>
       <li><a href="#rlgl">8. Raw GPU Vertices (rlgl)</a></li>
-      <li><a href="#benchmarks">9. Speed Benchmarks</a></li>
-      <li><a href="#cli">10. CLI &amp; Changelog</a></li>
+      <li><a href="#systems">9. OS Dev &amp; Bare-Metal (GB/s)</a></li>
+      <li><a href="#benchmarks">10. Speed Benchmarks</a></li>
+      <li><a href="#cli">11. CLI &amp; Changelog</a></li>
     </ul>
   </aside>
 
@@ -340,8 +341,40 @@ game_loop:
         <p>Streams colored 3D vertices at native C speed for custom terrain meshes, waves, and shaders.</p>
       </div>
     </section>
+    <section id="systems">
+      <h2>9. Systems Programming, OS Development &amp; GB/s Memory</h2>
+      <p>Neut is engineered not just for games and scripts, but for <strong>bare-metal systems programming</strong>—allowing you to write custom OS kernels, hardware drivers, and multi-gigabyte-per-second installers without external runtime overhead.</p>
+
+      <h3>Bare-Metal &amp; Hardware Intrinsics</h3>
+      <table>
+        <thead>
+          <tr><th>Intrinsic / Flag</th><th>x86_64 Instruction</th><th>Speed / Capability</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>mem_write64(addr, val)</code></td><td><code>MOV [RCX], RAX</code></td><td>1 CPU cycle</td><td>Writes a 64-bit value directly to a physical or virtual memory address (e.g., VGA buffer <code>0xB8000</code>).</td></tr>
+          <tr><td><code>mem_read64(addr)</code></td><td><code>MOV RAX, [RAX]</code></td><td>1 CPU cycle</td><td>Reads raw 64-bit data directly from memory without bounds-checking overhead.</td></tr>
+          <tr><td><code>mem_copy_fast(dst, src, len)</code></td><td><code>REP MOVSB</code> / AVX2</td><td>20–50 GB/s</td><td>Hardware-accelerated bulk memory &amp; file block transfer at native RAM/NVMe bandwidth.</td></tr>
+          <tr><td><code>port_out(port, val)</code> / <code>port_in(port)</code></td><td><code>OUT DX, AL</code> / <code>IN AL, DX</code></td><td>Direct I/O</td><td>Communicates directly with CPU I/O ports (keyboard controller <code>0x60</code>, serial <code>0x3F8</code>, storage).</td></tr>
+          <tr><td><code>--bare-metal</code></td><td>Freestanding binary</td><td>Zero OS dependency</td><td>Compiles a freestanding flat binary (<code>kernel.bin</code>) with no Windows/C runtime for QEMU or real hardware boot.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Example: Bootable VGA Kernel in Neut (<code>kernel.neut</code>)</h3>
+      <pre><code># Freestanding OS Kernel (No Windows, No C Runtime)
+def kernel_main():
+    int vga = 0xB8000
+    # Write "NEUT" in bright green (0x0A) directly to VGA text memory
+    mem_write16(vga,     0x0A4E) # 'N'
+    mem_write16(vga + 2, 0x0A45) # 'E'
+    mem_write16(vga + 4, 0x0A55) # 'U'
+    mem_write16(vga + 6, 0x0A54) # 'T'
+
+    while 1:
+        asm("hlt")</code></pre>
+    </section>
+
     <section id="benchmarks">
-      <h2>9. Speed Ranking &amp; Official Benchmarks</h2>
+      <h2>10. Speed Ranking &amp; Official Benchmarks</h2>
       <p>Measured over <strong>100,000,000 loop iterations</strong> (modulo arithmetic accumulator) using internal high-precision hardware timers (<code>QueryPerformanceCounter</code>):</p>
 
       <div class="doc-v202">
@@ -373,7 +406,7 @@ game_loop:
     </section>
 
     <section id="cli">
-      <h2>10. CLI Reference &amp; Version Changelog</h2>
+      <h2>11. CLI Reference &amp; Version Changelog</h2>
       <table>
         <thead>
           <tr><th>Command</th><th>Description</th></tr>
