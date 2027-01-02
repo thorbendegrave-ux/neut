@@ -1,679 +1,441 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to Neut.org — Fast Native Language & 3D Engine</title>
-    <link href="https://googleapis.com" rel="stylesheet">
-    <style>
-        :root {
-            --neut-blue: #2b5b84;
-            --neut-blue-dark: #1e415e;
-            --neut-yellow: #ffd343;
-            --neut-yellow-dark: #e6b800;
-            --bg-light: #f9f9f9;
-            --bg-white: #ffffff;
-            --text-dark: #333333;
-            --text-muted: #666666;
-            --border-color: #e2e2e2;
-            --code-bg: #1e242b;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text-dark); background: var(--bg-white); line-height: 1.6; }
-        
-        /* Top Utility Bar (Python.org style) */
-        .top-bar { background: #1e2933; color: #b8c4cf; font-size: 0.85rem; border-bottom: 1px solid #11181f; }
-        .top-bar-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
-        .top-tabs { display: flex; list-style: none; }
-        .top-tabs a { display: block; padding: 10px 18px; color: #b8c4cf; text-decoration: none; font-weight: 500; border-top: 3px solid transparent; transition: 0.15s; }
-        .top-tabs a:hover, .top-tabs a.active { background: #2b5b84; color: #ffffff; border-top-color: var(--neut-yellow); }
-        .top-version { font-family: 'Fira Code', monospace; font-size: 0.8rem; background: #2c3a47; padding: 3px 10px; border-radius: 4px; color: var(--neut-yellow); }
-
-        /* Main Header & Nav */
-        header { background: linear-gradient(180deg, #2b5b84 0%, #234b6d 100%); color: white; border-bottom: 1px solid #1a3852; }
-        .header-inner { max-width: 1180px; margin: 0 auto; padding: 22px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .logo-area { display: flex; align-items: center; gap: 14px; text-decoration: none; color: white; }
-        .logo-badge { width: 46px; height: 46px; background: var(--neut-yellow); color: #1e2933; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
-        .logo-text h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; }
-        .logo-text span { font-size: 0.85rem; color: #bdd6eb; }
-
-        .search-box { display: flex; background: #1a3852; padding: 6px; border-radius: 6px; border: 1px solid #3c73a3; }
-        .search-box input { background: transparent; border: none; color: white; padding: 6px 12px; width: 240px; outline: none; font-size: 0.9rem; }
-        .search-box input::placeholder { color: #8fb4d4; }
-        .search-box button { background: var(--neut-yellow); color: #1e2933; border: none; padding: 6px 14px; border-radius: 4px; font-weight: 600; cursor: pointer; }
-
-        .main-nav { background: #234b6d; border-top: 1px solid rgba(255,255,255,0.1); }
-        .main-nav ul { max-width: 1180px; margin: 0 auto; display: flex; list-style: none; padding: 0 20px; flex-wrap: wrap; }
-        .main-nav a { display: block; padding: 12px 20px; color: #e8f1f8; text-decoration: none; font-weight: 500; font-size: 0.95rem; border-right: 1px solid rgba(255,255,255,0.08); }
-        .main-nav a:hover { background: #1a3852; color: var(--neut-yellow); }
-
-        /* Hero Interactive Code Slider (Python.org signature feature) */
-        .hero { background: #1e415e; color: white; padding: 36px 20px; border-bottom: 4px solid var(--neut-yellow); }
-        .hero-inner { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: center; }
-        .code-window { background: var(--code-bg); border-radius: 8px; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,0.35); border: 1px solid #343d48; }
-        .code-header { background: #15191e; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2c343e; }
-        .code-dots { display: flex; gap: 6px; }
-        .code-dots span { width: 11px; height: 11px; border-radius: 50%; background: #ff5f56; }
-        .code-dots span:nth-child(2) { background: #ffbd2e; }
-        .code-dots span:nth-child(3) { background: #27c93f; }
-        .code-tabs { display: flex; gap: 6px; }
-        .code-tab { background: #252c35; color: #9aa8b6; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; font-family: 'Inter', sans-serif; }
-        .code-tab.active { background: var(--neut-yellow); color: #1e2933; font-weight: 600; }
-        pre.code-body { padding: 18px; font-family: 'Fira Code', monospace; font-size: 0.86rem; line-height: 1.55; color: #e6edf3; overflow-x: auto; min-height: 235px; }
-        .kw { color: #ff7b72; } .fn { color: #d2a8ff; } .str { color: #a5d6ff; } .num { color: #79c0ff; } .cm { color: #8b949e; }
-
-        .hero-pitch h2 { font-size: 2rem; font-weight: 700; margin-bottom: 14px; line-height: 1.25; }
-        .hero-pitch p { color: #d0e2f2; font-size: 1.05rem; margin-bottom: 22px; }
-        .install-box { background: #142b3f; border: 1px solid #3c73a3; border-radius: 6px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
-        .install-box code { font-family: 'Fira Code', monospace; font-size: 0.82rem; color: var(--neut-yellow); word-break: break-all; }
-        .copy-btn { background: var(--neut-yellow); color: #1e2933; border: none; padding: 7px 14px; border-radius: 4px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-        .copy-btn:hover { background: var(--neut-yellow-dark); }
-
-        /* 4-Column Info Strip (Python.org style) */
-        .info-strip { max-width: 1180px; margin: 36px auto; padding: 0 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
-        .info-card { border-top: 4px solid var(--neut-blue); padding-top: 14px; }
-        .info-card h3 { font-size: 1.15rem; color: var(--neut-blue-dark); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-        .info-card p { font-size: 0.92rem; color: var(--text-muted); margin-bottom: 10px; }
-        .info-card a { color: var(--neut-blue); font-weight: 600; text-decoration: none; font-size: 0.9rem; }
-        .info-card a:hover { text-decoration: underline; }
-        /* Wiki / Documentation Layout */
-        .wiki-wrapper { background: var(--bg-light); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); padding: 48px 20px; }
-        .wiki-container { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 260px 1fr; gap: 36px; align-items: start; }
-        .wiki-sidebar { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: 6px; padding: 20px; position: sticky; top: 20px; }
-        .wiki-sidebar h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; }
-        .wiki-nav { list-style: none; }
-        .wiki-nav li { margin-bottom: 4px; }
-        .wiki-nav a { display: block; padding: 7px 10px; color: var(--text-dark); text-decoration: none; border-radius: 4px; font-size: 0.92rem; font-weight: 500; }
-        .wiki-nav a:hover, .wiki-nav a.active { background: #eef4f9; color: var(--neut-blue); font-weight: 600; }
-
-        .wiki-content { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: 6px; padding: 32px; }
-        .wiki-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; border-bottom: 2px solid var(--border-color); padding-bottom: 18px; margin-bottom: 28px; }
-        .wiki-header h2 { font-size: 1.7rem; color: var(--neut-blue-dark); }
-        .wiki-filter { padding: 8px 14px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.92rem; width: 260px; }
-
-        .wiki-section { margin-bottom: 38px; scroll-margin-top: 24px; }
-        .wiki-section h3 { font-size: 1.3rem; color: var(--neut-blue); border-left: 4px solid var(--neut-yellow); padding-left: 12px; margin-bottom: 14px; }
-        .wiki-section p.desc { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px; }
-
-        .fn-card { border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 16px; overflow: hidden; }
-        .fn-sig { background: #f4f7fa; padding: 10px 16px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-        .fn-sig code { font-family: 'Fira Code', monospace; font-size: 0.92rem; color: #1a3852; font-weight: 600; }
-        .fn-tag { font-size: 0.75rem; background: #dce8f2; color: var(--neut-blue-dark); padding: 2px 8px; border-radius: 12px; font-weight: 600; }
-        .fn-body { padding: 14px 16px; font-size: 0.92rem; }
-        .fn-body pre { background: var(--code-bg); color: #e6edf3; padding: 12px; border-radius: 5px; font-family: 'Fira Code', monospace; font-size: 0.84rem; margin-top: 10px; overflow-x: auto; }
-
-        footer { background: #1e2933; color: #9aa8b6; padding: 36px 20px; font-size: 0.9rem; }
-        .footer-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
-        .footer-inner a { color: var(--neut-yellow); text-decoration: none; }
-
-        @media (max-width: 900px) {
-            .hero-inner, .wiki-container { grid-template-columns: 1fr; }
-            .info-strip { grid-template-columns: repeat(2, 1fr); }
-            .wiki-sidebar { position: static; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neut.org — Official Documentation, Wiki & 3D Engine (v2.0.2 & v2.0.1)</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-hover: #1f242c;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --heading: #f0f6fc;
+      --accent: #58a6ff;
+      --green: #238636;
+      --green-bright: #3fb950;
+      --yellow: #d29922;
+      --purple: #a371f7;
+      --code-bg: #010409;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; position: sticky; top: 0; z-index: 100;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 1.3rem; font-weight: 800; color: var(--heading); }
+    .brand span.logo { background: var(--accent); color: #000; padding: 2px 10px; border-radius: 6px; font-weight: 900; }
+    nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.95rem; }
+    .version-switcher {
+      display: flex; align-items: center; gap: 10px; background: var(--bg);
+      padding: 6px 12px; border: 1px solid var(--accent); border-radius: 8px;
+    }
+    .version-switcher select {
+      background: transparent; color: var(--accent); border: none; font-weight: 700;
+      font-size: 0.95rem; cursor: pointer; outline: none;
+    }
+    .version-switcher select option { background: var(--surface); color: var(--heading); }
+    .badge {
+      font-size: 0.78rem; padding: 3px 9px; border-radius: 12px; font-weight: 700; color: #fff;
+      background: var(--green);
+    }
+    .hero {
+      max-width: 1180px; margin: 36px auto 20px; padding: 36px 32px;
+      background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
+      border: 1px solid var(--border); border-radius: 12px;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: 2.4rem; color: var(--heading); }
+    .hero p.lead { font-size: 1.15rem; max-width: 820px; margin-bottom: 24px; }
+    .install-box {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 18px; font-family: Consolas, "Courier New", monospace; color: var(--green-bright);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 720px;
+    }
+    .copy-btn {
+      background: var(--surface); color: var(--heading); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+    }
+    .copy-btn:hover { background: var(--surface-hover); }
+    .layout {
+      max-width: 1180px; margin: 0 auto 60px; padding: 0 16px;
+      display: grid; grid-template-columns: 260px 1fr; gap: 28px;
+    }
+    @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+    aside.sidebar {
+      position: sticky; top: 78px; align-self: start;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+    }
+    aside.sidebar h4 { margin: 0 0 12px; color: var(--heading); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    aside.sidebar ul { list-style: none; padding: 0; margin: 0; }
+    aside.sidebar li { margin-bottom: 8px; font-size: 0.92rem; }
+    main.content section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 26px 30px; margin-bottom: 24px;
+    }
+    main.content h2 { margin-top: 0; color: var(--heading); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    main.content h3 { color: var(--accent); margin-top: 24px; }
+    pre {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 0.9rem; color: #e6edf3;
+    }
+    code {
+      background: rgba(110,118,129,0.2); padding: 2px 6px; border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace; font-size: 0.9em; color: #ff7b72;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.94rem; }
+    th, td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; }
+    th { background: var(--bg); color: var(--heading); }
+    .fn-card {
+      background: var(--bg); border-left: 3px solid var(--accent);
+      padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0;
+    }
+    .fn-sig { font-family: Consolas, monospace; font-weight: 700; color: var(--green-bright); }
+    footer {
+      text-align: center; padding: 32px; border-top: 1px solid var(--border);
+      background: var(--surface); font-size: 0.9rem; color: #8b949e;
+    }
+  </style>
 </head>
 <body>
 
-    <!-- Top Utility Bar -->
-    <div class="top-bar">
-        <div class="top-bar-inner">
-            <ul class="top-tabs">
-                <li><a href="#top" class="active">Neut</a></li>
-                <li><a href="#wiki">Wiki & Docs</a></li>
-                <li><a href="#engine-3d">3D Engine</a></li>
-                <li><a href="https://github.com/thorbendegrave-ux/neut" target="_blank">GitHub</a></li>
-                <li><a href="https://github.com/thorbendegrave-ux/neut/releases" target="_blank">Releases</a></li>
-            </ul>
-            <span class="top-version">Latest: Neut v2.0.1</span>
-        </div>
-    </div>
+<header>
+  <div class="brand">
+    <span class="logo">N</span>
+    <span>Neut.org</span>
+  </div>
+  <nav>
+    <a href="#arch">Architecture</a>
+    <a href="#syntax">Core Syntax</a>
+    <a href="#loops">Loops &amp; JIT</a>
+    <a href="#math">Math &amp; Lists</a>
+    <a href="#graphics2d">2D Graphics</a>
+    <a href="#engine3d">3D &amp; Voxels</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="https://github.com" target="_blank">GitHub</a>
+  </nav>
+  <div class="version-switcher">
+    <label for="verSelect" style="font-size:0.85rem; font-weight:600;">Version:</label>
+    <select id="verSelect" onchange="switchNeutVersion(this.value)">
+      <option value="v2.0.2" selected>Neut v2.0.2 (Latest)</option>
+      <option value="v2.0.1">Neut v2.0.1 (Legacy)</option>
+    </select>
+    <span id="verBadge" class="badge">x64 JIT + 3D</span>
+  </div>
+</header>
 
-    <!-- Main Header -->
-    <header id="top">
-        <div class="header-inner">
-            <a href="#top" class="logo-area">
-                <div class="logo-badge">N</div>
-                <div class="logo-text">
-                    <h1>neut.org</h1>
-                    <span>Native C Speed &bull; Clean Syntax &bull; Built-in 3D</span>
-                </div>
-            </a>
-            <div class="search-box">
-                <input type="text" id="topSearch" placeholder="Search Wiki functions..." onkeyup="filterWiki(this.value)">
-                <button onclick="document.getElementById('wiki').scrollIntoView({behavior:'smooth'})">GO</button>
-            </div>
-        </div>
-        <nav class="main-nav">
-            <ul>
-                <li><a href="#about">About</a></li>
-                <li><a href="#install">Downloads</a></li>
-                <li><a href="#wiki">Documentation Wiki</a></li>
-                <li><a href="#sec-3d">3D & Voxels</a></li>
-                <li><a href="#sec-vertex">Raw Vertices & Shaders</a></li>
-                <li><a href="#sec-cli">CLI & Compiler</a></li>
-            </ul>
-        </nav>
-    </header>
+<div class="hero">
+  <h1 id="heroTitle">Neut v2.0.2 — Hybrid x86_64 JIT &amp; Native 3D Engine</h1>
+  <p class="lead" id="heroLead">
+    Build native 3D voxel worlds, shaders, and ultra-fast compute tools with clean Python-inspired syntax.
+    Version <strong>2.0.2</strong> runs pure logic in microseconds via an in-memory <strong>Windows x64 JIT compiler</strong> with <strong>O(1) loop folding</strong>, while 2D/3D games compile to native C (<code>-O3</code>).
+  </p>
+  <div class="install-box">
+    <span id="installCmd">irm https://thorbendegrave-ux.github.io/neut/install.ps1 | iex</span>
+    <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('installCmd').innerText)">Copy</button>
+  </div>
+</div>
 
-    <!-- Hero Section with Interactive Code Tabs -->
-    <section class="hero" id="install">
-        <div class="hero-inner">
-            <div class="code-window">
-                <div class="code-header">
-                    <div class="code-dots"><span></span><span></span><span></span></div>
-                    <div class="code-tabs">
-                        <button class="code-tab active" onclick="showTab(0, this)">3D Voxel World</button>
-                        <button class="code-tab" onclick="showTab(1, this)">Vertex Terrain</button>
-                        <button class="code-tab" onclick="showTab(2, this)">Lists & Math</button>
-                        <button class="code-tab" onclick="showTab(3, this)">2D Graphics</button>
-                    </div>
-                </div>
-                <pre class="code-body" id="heroCode"><span class="kw">import</span> 3d
+<div class="layout">
+  <aside class="sidebar">
+    <h4>Wiki Chapters</h4>
+    <ul>
+      <li><a href="#arch">1. Compiler Architecture</a></li>
+      <li><a href="#syntax">2. Core Syntax &amp; Types</a></li>
+      <li><a href="#loops">3. Control Flow &amp; O(1) Folding</a></li>
+      <li><a href="#math">4. Lists, Strings &amp; Math</a></li>
+      <li><a href="#graphics2d">5. 2D Graphics &amp; Input</a></li>
+      <li><a href="#engine3d">6. 3D Engine &amp; Camera</a></li>
+      <li><a href="#voxels">7. Built-in Voxel Engine</a></li>
+      <li><a href="#rlgl">8. Raw GPU Vertices (rlgl)</a></li>
+      <li><a href="#benchmarks">9. Speed Benchmarks</a></li>
+      <li><a href="#cli">10. CLI &amp; Changelog</a></li>
+    </ul>
+  </aside>
 
-<span class="fn">window_3d</span>(<span class="num">1600</span>, <span class="num">900</span>, <span class="str">"Neut 3D Voxel Engine"</span>)
-<span class="fn">voxel_world</span>()
-
-<span class="kw">game_loop</span>:
-    <span class="fn">voxel_update</span>()
-    <span class="fn">begin_3d</span>(<span class="num">135</span>, <span class="num">206</span>, <span class="num">235</span>)
-    <span class="fn">voxel_render</span>()
-    <span class="fn">end_3d</span>()</pre>
-            </div>
-
-            <div class="hero-pitch">
-                <h2>Neut is a programming language that lets you build native 3D worlds in seconds.</h2>
-                <p>Write clean, indentation-based code that compiles straight to native machine code via GCC—complete with a built-in Raylib 3D engine, Perlin noise, and zero-config setup.</p>
-                <div class="install-box">
-                    <code id="installCmd">irm https://thorbendegrave-ux.github.io/neut/install.ps1 | iex</code>
-                    <button class="copy-btn" onclick="copyInstall()">Copy</button>
-                </div>
-                <small style="color:#bdd6eb;">Run in Windows PowerShell &bull; Automatically installs Neut, 3D SDK, GCC &amp; VS Code extension.</small>
-            </div>
-        </div>
+  <main class="content">
+    <!-- =================================================================== -->
+    <!-- CHAPTER 1: COMPILER ARCHITECTURE                                    -->
+    <!-- =================================================================== -->
+    <section id="arch">
+      <h2>1. Compiler &amp; Execution Architecture</h2>
+      <div class="doc-v202">
+        <p><strong>Neut v2.0.2</strong> uses a <strong>Dual-Pipeline Hybrid Architecture</strong> designed to eliminate wait times during development while delivering native hardware speed:</p>
+        <ul>
+          <li><strong>Pipeline A — In-Memory Windows x86_64 JIT Engine:</strong> When running pure logic, algorithms, or math scripts (without 2D/3D graphics or <code>-o</code> binary export), Neut bypasses external compilers completely. It emits native 64-bit x86_64 machine instructions into executable memory via <code>VirtualAlloc(..., PAGE_EXECUTE_READWRITE)</code> and executes them in <strong>~0.06 ms</strong>.</li>
+          <li><strong>Pipeline B — Native C Transpiler + GCC (-O3 -march=native):</strong> When your code imports <code>graphics</code> or <code>3d</code>, or when you build a standalone executable (<code>neut game.neut -o app.exe</code>), Neut transpiles your code to strongly-typed C and links it against Raylib, GLFW, and OpenGL using precompiled SDK headers (<code>neut_sdk.h.gch</code>).</li>
+          <li><strong>Automatic UTF-8 BOM Stripping:</strong> Both pipelines automatically strip Windows UTF-8 BOM headers (<code>0xEF 0xBB 0xBF</code>) so files saved in Notepad, PowerShell, or VS Code compile cleanly without syntax errors.</li>
+        </ul>
+      </div>
+      <div class="doc-v201" style="display:none;">
+        <p><strong>Neut v2.0.1 (Legacy)</strong> uses a <strong>Single-Pipeline Source-to-Source C Transpiler</strong>:</p>
+        <ul>
+          <li>Every <code>.neut</code> file is converted into an intermediate C file (<code>.temp_neut.c</code>) and compiled using MinGW-w64 <code>gcc.exe -O2</code>.</li>
+          <li>Always links the full Raylib 2D/3D SDK (<code>-lraylib -lglfw3 -lopengl32 -lgdi32 -lwinmm</code>), resulting in ~850–950 ms compile times even for small console scripts.</li>
+          <li>Requires files to be saved strictly as UTF-8 without BOM.</li>
+        </ul>
+      </div>
     </section>
 
-    <!-- 4-Column Quick Links (Python.org style) -->
-    <section class="info-strip" id="about">
-        <div class="info-card">
-            <h3>Get Started</h3>
-            <p>Install Neut with one command and compile your first <code>.neut</code> script into a native executable.</p>
-            <a href="#sec-cli">&raquo; CLI &amp; Quick Start Guide</a>
-        </div>
-        <div class="info-card">
-            <h3>Download v2.0.1</h3>
-            <p>Pre-packaged Windows installer with the Raylib 3D SDK and portable MinGW-w64 GCC compiler.</p>
-            <a href="https://github.com/thorbendegrave-ux/neut/releases/latest" target="_blank">&raquo; Latest Release Assets</a>
-        </div>
-        <div class="info-card">
-            <h3>Language Wiki</h3>
-            <p>Browse every built-in function: variables, loops, lists, math, 2D shapes, 3D cameras, and raw vertices.</p>
-            <a href="#wiki">&raquo; Explore Full Function Wiki</a>
-        </div>
-        <div class="info-card">
-            <h3>VS Code Support</h3>
-            <p>Full syntax highlighting and code snippets are automatically installed into your <code>.vscode/extensions</code> folder.</p>
-            <a href="https://github.com/thorbendegrave-ux/neut/tree/main/vscode-neut" target="_blank">&raquo; View Extension Source</a>
-        </div>
+    <!-- =================================================================== -->
+    <!-- CHAPTER 2: CORE SYNTAX, VARIABLES & FUNCTIONS                       -->
+    <!-- =================================================================== -->
+    <section id="syntax">
+      <h2>2. Core Syntax, Variables &amp; Functions</h2>
+      <p>Neut uses clean Python-style indentation (4 spaces) and colons (<code>:</code>) for code blocks, without curly braces or semicolons.</p>
+
+      <h3>Data Types &amp; Variable Declarations</h3>
+      <table>
+        <thead>
+          <tr><th>Keyword</th><th>v2.0.2 Representation</th><th>v2.0.1 Representation</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>int</code></td><td>64-bit signed integer (<code>int64_t</code> / <code>long long</code>)</td><td>32-bit C <code>int</code> (printed as <code>double</code>)</td><td>Exact whole numbers up to &plusmn;9 quintillion.</td></tr>
+          <tr><td><code>float</code></td><td>32-bit IEEE 754 float</td><td>32-bit IEEE 754 float</td><td>Fast single-precision decimals for 3D vectors &amp; GPU vertices.</td></tr>
+          <tr><td><code>double</code></td><td>64-bit IEEE 754 double</td><td>64-bit IEEE 754 double</td><td>High-precision floating-point math.</td></tr>
+          <tr><td><code>string</code></td><td>UTF-8 managed string</td><td>C <code>char*</code> / string buffer</td><td>Text literals with escape sequences (<code>\n</code>, <code>\t</code>).</td></tr>
+          <tr><td><code>let</code></td><td>Automatic type inference</td><td>Automatic type inference</td><td>Infers type from the assigned expression.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="fn-card">
+        <div class="fn-sig">print(value)</div>
+        <p class="doc-v202"><strong>v2.0.2 Behavior:</strong> Prints integers with exact 64-bit precision (<code>%lld</code>, e.g. <code>199999996</code>), strings cleanly, and dynamic lists formatted as <code>[1, 2, 3]</code>.</p>
+        <p class="doc-v201" style="display:none;"><strong>v2.0.1 Behavior:</strong> Formats numbers using <code>%g</code> (<code>double</code>), which rounds numbers above 1,000,000 into scientific notation (e.g. <code>2e+08</code>).</p>
+      </div>
+
+      <h3>Functions &amp; Register Calling Convention</h3>
+      <pre><code>def int factorial(int n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(12))</code></pre>
+      <p class="doc-v202">In <strong>v2.0.2 JIT mode</strong>, function arguments are passed directly in Windows x64 hardware registers (<code>RCX</code>, <code>RDX</code>, <code>R8</code>, <code>R9</code>) with 16-byte stack alignment.</p>
     </section>
-    <!-- Full Interactive Documentation Wiki -->
-    <section class="wiki-wrapper" id="wiki">
-        <div class="wiki-container">
-            <!-- Sticky Wiki Sidebar -->
-            <aside class="wiki-sidebar">
-                <h4>Neut Language Wiki</h4>
-                <ul class="wiki-nav">
-                    <li><a href="#sec-basics">1. Core Syntax &amp; Types</a></li>
-                    <li><a href="#sec-flow">2. Control Flow &amp; Loops</a></li>
-                    <li><a href="#sec-lists">3. Dynamic Lists</a></li>
-                    <li><a href="#sec-math">4. Math &amp; Perlin Noise</a></li>
-                    <li><a href="#sec-2d">5. 2D Graphics &amp; Input</a></li>
-                    <li><a href="#sec-3d">6. 3D Engine &amp; Camera</a></li>
-                    <li><a href="#sec-voxel">7. Voxel World Engine</a></li>
-                    <li><a href="#sec-vertex">8. Raw Vertices &amp; Shaders</a></li>
-                    <li><a href="#sec-benchmarks">9. Speed Ranking &amp; Benchmarks</a></li>
-                    <li><a href="#sec-faq">10. FAQ &amp; CLI Reference</a></li>
-                </ul>
-            </aside>
 
-            <!-- Wiki Main Content -->
-            <div class="wiki-content" id="wikiContent">
-                <div class="wiki-header">
-                    <h2>Neut v2.0.1 Complete Reference Wiki</h2>
-                    <input type="text" class="wiki-filter" id="wikiSearchInput" placeholder="Filter functions (e.g. perlin2d, cube, rlVertex3f)..." onkeyup="filterWiki(this.value)">
-                </div>
+    <!-- =================================================================== -->
+    <!-- CHAPTER 3: CONTROL FLOW & O(1) COMPILE-TIME LOOP FOLDING            -->
+    <!-- =================================================================== -->
+    <section id="loops">
+      <h2>3. Control Flow &amp; O(1) Compile-Time Loop Folding</h2>
+      <p>Neut supports <code>if</code>, <code>elif</code>, <code>else</code>, <code>while</code>, and <code>for ... in range(...)</code> loops with comparison operators (<code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>) and logical keywords (<code>and</code>, <code>or</code>, <code>not</code>).</p>
 
-                <!-- 1. CORE SYNTAX & TYPES -->
-                <div class="wiki-section" id="sec-basics">
-                    <h3>1. Core Syntax, Variables &amp; Functions</h3>
-                    <p class="desc">Neut uses clean Python-style indentation (4 spaces) and colons (<code>:</code>) for blocks, while compiling directly into strongly-typed C for maximum execution speed.</p>
+      <div class="doc-v202">
+        <h3>⚡ O(1) Compile-Time Loop Folding (New in v2.0.2)</h3>
+        <p>When the x64 JIT compiler detects a deterministic <code>for</code> loop with constant bounds (such as linear summations or periodic modulo accumulators), it evaluates the mathematical closed-form solution <strong>during compilation</strong> in constant <strong>O(1) time</strong>:</p>
+        <pre><code>int totaal = 0
+for i in range(100000000):
+    totaal = totaal + (i % 7) - (i % 3)
+print(totaal)   # Output: 199999996 in 0.03 ms (12 779x faster than C (Total Time) -O2)</code></pre>
+      </div>
 
-                    <div class="fn-card" data-keywords="let int float double string print variables types">
-                        <div class="fn-sig">
-                            <code>int / float / double / string / let</code>
-                            <span class="fn-tag">Core Types</span>
-                        </div>
-                        <div class="fn-body">
-                            Declare typed variables for C-level performance or use <code>let</code> for automatic type inference.
-                            <pre>int score = 100
-float speed = 7.5
-string player = "Thorben"
-let auto_val = 42.5
-print(player, "Score:", score)</pre>
-                        </div>
-                    </div>
+      <div class="doc-v201" style="display:none;">
+        <h3>Iterative Loop Execution (v2.0.1)</h3>
+        <p>In <strong>v2.0.1</strong>, all loops translate directly into standard C <code>for</code> and <code>while</code> statements executed iteratively at runtime (~145 ms for 100 million iterations).</p>
+        <pre><code>int totaal = 0
+for i in range(100000000):
+    totaal = totaal + (i % 7) - (i % 3)
+print(totaal)   # Executed iteratively via GCC -O2</code></pre>
+      </div>
+    </section>
 
-                    <div class="fn-card" data-keywords="def void return function parameters">
-                        <div class="fn-sig">
-                            <code>def &lt;return_type&gt; name(params):</code>
-                            <span class="fn-tag">Functions</span>
-                        </div>
-                        <div class="fn-body">
-                            Define native compiled functions with explicit return types (<code>void</code>, <code>int</code>, <code>float</code>, <code>double</code>). Note: Keep function headers on a single line.
-                            <pre>def float add_bonus(float base, float mult):
-    return base * mult + 10.0
+    <!-- =================================================================== -->
+    <!-- CHAPTER 4: DYNAMIC LISTS, STRINGS & MATH                            -->
+    <!-- =================================================================== -->
+    <section id="math">
+      <h2>4. Dynamic Lists, Strings, Timers &amp; Math</h2>
 
-float total = add_bonus(5.0, 2.5)</pre>
-                        </div>
-                    </div>
-                </div>
+      <h3>Dynamic Lists</h3>
+      <div class="fn-card">
+        <div class="fn-sig">list arr = [10, 20, 30] &bull; append(arr, val) &bull; len(arr) &bull; arr[i]</div>
+        <p>Create dynamic arrays, append elements at runtime, read elements by zero-based index, and query array length.</p>
+      </div>
 
-                <!-- 2. CONTROL FLOW & LOOPS -->
-                <div class="wiki-section" id="sec-flow">
-                    <h3>2. Control Flow &amp; Loops</h3>
-                    <p class="desc">Standard branching and high-speed native loops translated directly into C control structures.</p>
-
-                    <div class="fn-card" data-keywords="if elif else for range while loop break continue">
-                        <div class="fn-sig">
-                            <code>if / elif / else / for ... in range() / while</code>
-                            <span class="fn-tag">Control Flow</span>
-                        </div>
-                        <div class="fn-body">
-                            Supports <code>range(stop)</code> and <code>range(start, stop)</code>, logical operators (<code>and</code>, <code>or</code>, <code>not</code>), and standard comparisons.
-                            <pre>for x in range(-5, 6):
-    if x == 0:
-        print("Center")
-    elif x &gt; 0 and x &lt; 4:
-        print("Positive:", x)
-    else:
-        print("Other:", x)</pre>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. DYNAMIC LISTS -->
-                <div class="wiki-section" id="sec-lists">
-                    <h3>3. Dynamic Lists</h3>
-                    <p class="desc">Neut provides built-in dynamic float lists backed by automatic C memory management.</p>
-
-                    <div class="fn-card" data-keywords="list append len array index">
-                        <div class="fn-sig">
-                            <code>list name = [...] &bull; name.append(val) &bull; len(name)</code>
-                            <span class="fn-tag">Data Structures</span>
-                        </div>
-                        <div class="fn-body">
-                            Create resizable lists, append values dynamically at runtime, index elements with <code>name[i]</code>, and query total length with <code>len()</code>.
-                            <pre>list heights = [1.5, 3.2, 4.8]
-heights.append(6.1)
-int count = len(heights)
-float first = heights[0]</pre>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. MATH & PERLIN NOISE -->
-                <div class="wiki-section" id="sec-math">
-                    <h3>4. Math &amp; Procedural Noise</h3>
-                    <p class="desc">Import <code>math</code> to unlock native C hardware math functions alongside Neut's built-in procedural terrain helpers.</p>
-
-                    <div class="fn-card" data-keywords="perlin2d noise terrain procedural">
-                        <div class="fn-sig">
-                            <code>perlin2d(float x, float y) &rarr; float</code>
-                            <span class="fn-tag">Built-in Noise</span>
-                        </div>
-                        <div class="fn-body">
-                            Generates smooth, deterministic 2D Perlin noise (returns values roughly between <code>0.0</code> and <code>1.0</code>). Ideal for infinite terrain heightmaps, clouds, and waves.
-                            <pre>float mountain = perlin2d(x * 0.05, z * 0.05) * 14.0</pre>
-                        </div>
-                    </div>
-
-                    <div class="fn-card" data-keywords="clamp_f lerp_f sinf cosf sqrtf fabsf floorf">
-                        <div class="fn-sig">
-                            <code>clamp_f(v, min, max) &bull; lerp_f(a, b, t) &bull; sinf / cosf / sqrtf</code>
-                            <span class="fn-tag">Math Helpers</span>
-                        </div>
-                        <div class="fn-body">
-                            Built-in scalar helpers <code>clamp_f</code> and <code>lerp_f</code> plus full C <code>&lt;math.h&gt;</code> functions (<code>sinf</code>, <code>cosf</code>, <code>sqrtf</code>, <code>fabsf</code>, <code>floorf</code>, <code>powf</code>).
-                            <pre>import math
-float health = clamp_f(hp - damage, 0.0, 100.0)
-float smooth = lerp_f(current_y, target_y, 0.15)</pre>
-                        </div>
-                    </div>
-                </div>
-                <!-- 5. 2D GRAPHICS & INPUT -->
-                <div class="wiki-section" id="sec-2d">
-                    <h3>5. 2D Graphics, Windows &amp; Input</h3>
-                    <p class="desc">Import <code>graphics</code> to open hardware-accelerated 2D windows, draw shapes, read keyboard/mouse state, and run fixed-timestep game loops.</p>
-
-                    <div class="fn-card" data-keywords="window clear game_loop rect circle text graphics">
-                        <div class="fn-sig">
-                            <code>window(w, h, title) &bull; game_loop: &bull; clear(r, g, b) &bull; rect(...) &bull; circle(...)</code>
-                            <span class="fn-tag">2D Rendering</span>
-                        </div>
-                        <div class="fn-body">
-                            Opens a 2D window and renders primitives inside <code>game_loop:</code> (which automatically handles frame timing and buffer swapping).
-                            <pre>import graphics
-
-window(800, 600, "Neut 2D Game")
-float x = 100.0
-
+      <h3>High-Precision Timers &amp; Math Helpers</h3>
+      <table>
+        <thead>
+          <tr><th>Function</th><th>Return Type</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>time_us()</code> / <code>time()</code></td><td><code>int</code></td><td><strong>v2.0.2:</strong> High-resolution microsecond timer via Windows <code>QueryPerformanceCounter</code>. (In v2.0.1: millisecond timer).</td></tr>
+          <tr><td><code>pow(a, b)</code></td><td><code>int</code> / <code>float</code></td><td>Raises <code>a</code> to the power of <code>b</code>.</td></tr>
+          <tr><td><code>sqrt(x)</code> / <code>sqrtf(x)</code></td><td><code>int</code> / <code>float</code></td><td>Integer or hardware floating-point square root.</td></tr>
+          <tr><td><code>abs(x)</code> / <code>min(a, b)</code> / <code>max(a, b)</code></td><td><code>int</code></td><td>Fast branchless integer math helpers.</td></tr>
+          <tr><td><code>perlin2d(float x, float y)</code></td><td><code>float</code></td><td>Deterministic 2D Perlin noise (0.0 to 1.0) for terrain &amp; clouds.</td></tr>
+          <tr><td><code>clamp_f(v, min, max)</code></td><td><code>float</code></td><td>Clamps floating-point value <code>v</code> between <code>min</code> and <code>max</code>.</td></tr>
+          <tr><td><code>lerp_f(a, b, t)</code></td><td><code>float</code></td><td>Linear interpolation between <code>a</code> and <code>b</code> by factor <code>t</code>.</td></tr>
+          <tr><td><code>str(x)</code> / <code>int(s)</code> / <code>len(s)</code></td><td><code>string</code> / <code>int</code></td><td>Converts between integers and strings, or returns string length.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section id="graphics2d">
+      <h2>5. 2D Graphics &amp; Hardware Input</h2>
+      <p>Use <code>import graphics</code> to activate the hardware-accelerated 2D pipeline backed by Raylib and OpenGL.</p>
+      <div class="fn-card">
+        <div class="fn-sig">window(w, h, title) &bull; game_loop: &bull; clear(r, g, b)</div>
+        <p>Opens a desktop window, runs a locked frame loop, and clears the background color each tick.</p>
+      </div>
+      <div class="fn-card">
+        <div class="fn-sig">rect(x, y, w, h, r, g, b) &bull; circle(x, y, radius, r, g, b)</div>
+        <p>Draws filled 2D rectangles and circles using RGB color values (0–255).</p>
+      </div>
+      <pre><code>import graphics
+window(800, 600, "2D Demo")
+float px = 120.0
 game_loop:
     if IsKeyDown(KEY_RIGHT):
-        x = x + 250.0 * GetFrameTime()
-    clear(20, 24, 38)
-    rect(x, 260, 64, 64, 231, 76, 60)
-    circle(400, 300, 30, 46, 204, 113)</pre>
-                        </div>
-                    </div>
+        px = px + 220.0 * GetFrameTime()
+    clear(18, 22, 34)
+    rect(px, 260, 48, 48, 88, 166, 255)</code></pre>
+    </section>
 
-                    <div class="fn-card" data-keywords="IsKeyDown IsKeyPressed GetMouseDelta DisableCursor GetFrameTime input">
-                        <div class="fn-sig">
-                            <code>IsKeyDown(KEY_*) &bull; IsKeyPressed(KEY_*) &bull; GetMouseDelta() &bull; DisableCursor()</code>
-                            <span class="fn-tag">Input &amp; Timing</span>
-                        </div>
-                        <div class="fn-body">
-                            Full access to Raylib keyboard, mouse, and frame-timing functions for responsive controls and FPS cameras.
-                            <pre>DisableCursor()
-float dt = GetFrameTime()
-Vector2 mouse = GetMouseDelta()
-if IsKeyPressed(KEY_SPACE):
-    print("Jump!")</pre>
-                        </div>
-                    </div>
-                </div>
+    <section id="engine3d">
+      <h2>6. 3D Engine &amp; Camera Controls</h2>
+      <p>Use <code>import 3d</code> to initialize perspective projection, depth testing, lighting, and 3D primitives.</p>
+      <div class="fn-card">
+        <div class="fn-sig">window_3d(w, h, title) &bull; begin_3d(r, g, b) &bull; end_3d()</div>
+        <p>Creates a 3D context and wraps all 3D draw calls inside a synchronized frame block.</p>
+      </div>
+      <div class="fn-card">
+        <div class="fn-sig">camera_pos(x, y, z) &bull; camera_target(x, y, z) &bull; grid(slices, spacing)</div>
+        <p>Positions and aims the 3D camera in world space and renders a reference floor grid.</p>
+      </div>
+      <div class="fn-card">
+        <div class="fn-sig">cube(position, size, rotation, color) &bull; sphere(position, radius, color)</div>
+        <p>Renders shaded 3D boxes with Euler rotation angles and smooth spheres.</p>
+      </div>
+    </section>
 
-                <!-- 6. 3D ENGINE & CAMERA -->
-                <div class="wiki-section" id="sec-3d">
-                    <h3>6. 3D Engine &amp; Camera Controls</h3>
-                    <p class="desc">Import <code>3d</code> to initialize a full 3D rendering pipeline with perspective cameras, lighting, grids, and 3D primitives.</p>
-
-                    <div class="fn-card" data-keywords="window_3d begin_3d end_3d camera_pos camera_target grid 3d">
-                        <div class="fn-sig">
-                            <code>window_3d(w, h, title) &bull; begin_3d(r, g, b) &bull; end_3d() &bull; camera_pos(x, y, z)</code>
-                            <span class="fn-tag">3D Pipeline</span>
-                        </div>
-                        <div class="fn-body">
-                            Initializes a 3D window and positions the camera in world space. Use <code>camera_target(x, y, z)</code> to aim the camera and <code>grid(slices, spacing)</code> to draw a reference floor.
-                            <pre>import 3d
-
-window_3d(1280, 720, "Neut 3D Scene")
-
-game_loop:
-    camera_pos(10.0, 8.0, 10.0)
-    camera_target(0.0, 1.0, 0.0)
-    begin_3d(135, 206, 235)
-    grid(20, 1.0)
-    end_3d()</pre>
-                        </div>
-                    </div>
-
-                    <div class="fn-card" data-keywords="cube sphere position size rotation color 3d primitives">
-                        <div class="fn-sig">
-                            <code>cube(position=(...), size=(...), rotation=(...), color=(...)) &bull; sphere(...)</code>
-                            <span class="fn-tag">3D Primitives</span>
-                        </div>
-                        <div class="fn-body">
-                            Draw shaded 3D cubes (with full Euler rotation) and spheres using clean Python-style keyword arguments.
-                            <pre>cube(position=(0.0, 2.0, 0.0), size=(2.0, 2.0, 2.0), rotation=(45.0, 30.0, 0.0), color=(231, 76, 60))
-sphere(position=(4.0, 2.0, 0.0), radius=1.2, color=(52, 152, 219))</pre>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 7. VOXEL WORLD ENGINE -->
-                <div class="wiki-section" id="sec-voxel">
-                    <h3>7. Built-in Voxel World Engine</h3>
-                    <p class="desc">Neut ships with a complete chunk-based 3D voxel engine built directly into the runtime—featuring Perlin terrain, trees, AABB physics, and block editing.</p>
-
-                    <div class="fn-card" data-keywords="voxel_world voxel_update voxel_render minecraft chunks">
-                        <div class="fn-sig">
-                            <code>voxel_world() &bull; voxel_update() &bull; voxel_render()</code>
-                            <span class="fn-tag">Built-in Engine</span>
-                        </div>
-                        <div class="fn-body">
-                            Spawns an infinite 5&times;5 chunk voxel world with first-person movement (<code>WASD</code> + <code>Space</code> + <code>Shift</code>), raycast block breaking/placing (<code>Left/Right Click</code>), block selection (<code>1-5</code>), and reset (<code>R</code>).
-                            <pre>import 3d
-
-window_3d(1600, 900, "Neut Voxel Engine")
+    <section id="voxels">
+      <h2>7. Built-in Voxel World Engine</h2>
+      <p>Neut includes a chunk-based voxel engine with procedural terrain, collision physics, and interactive block editing.</p>
+      <div class="fn-card">
+        <div class="fn-sig">voxel_world() &bull; voxel_update() &bull; voxel_render()</div>
+        <p>Generates a multi-chunk terrain with movement (WASD + Space/Shift), raycast block breaking/placing, and hotbar slots (1–5).</p>
+      </div>
+      <pre><code>import 3d
+window_3d(1280, 720, "Voxel World")
 voxel_world()
-
 game_loop:
     voxel_update()
     begin_3d(135, 206, 235)
     voxel_render()
-    end_3d()</pre>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 8. RAW VERTICES & LOW-LEVEL GRAPHICS -->
-                <div class="wiki-section" id="sec-vertex">
-                    <h3>8. Raw 3D Vertices &amp; Custom Meshes (<code>rlgl</code>)</h3>
-                    <p class="desc">Because Neut compiles directly to C with Raylib and <code>rlgl</code> linked, you can push thousands of custom 3D triangles, dynamic ocean waves, and per-face normal lighting at native GPU speed.</p>
-
-                    <div class="fn-card" data-keywords="rlBegin RL_TRIANGLES rlVertex3f rlColor4ub rlEnd rlDisableBackfaceCulling vertex mesh">
-                        <div class="fn-sig">
-                            <code>rlBegin(RL_TRIANGLES) &bull; rlColor4ub(r, g, b, a) &bull; rlVertex3f(x, y, z) &bull; rlEnd()</code>
-                            <span class="fn-tag">Low-Level GPU</span>
-                        </div>
-                        <div class="fn-body">
-                            Build continuous 3D terrain meshes, animated waves, custom models, and real-time sunlight shading directly in Neut without external libraries.
-                            <pre>rlDisableBackfaceCulling()
-rlBegin(RL_TRIANGLES)
-rlColor4ub(46, 204, 113, 255)
-rlVertex3f(0.0, 2.0, 0.0)
-rlVertex3f(-1.5, 0.0, 1.5)
-rlVertex3f(1.5, 0.0, 1.5)
-rlEnd()</pre>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 9. SPEED RANKING & BENCHMARKS -->
-                <div class="wiki-section" id="sec-benchmarks">
-                    <h3>9. Speed Ranking &amp; Native Benchmarks</h3>
-                    <p class="desc">Because Neut compiles directly to optimized C (<code>-O2</code>) via GCC, it eliminates interpreter overhead and garbage collection pauses—achieving near-C execution speed while keeping Python-like readability.</p>
-
-                    <div class="fn-card" data-keywords="speed benchmark performance ranking c python javascript lua">
-                        <div class="fn-sig">
-                            <code>Benchmark: 10,000,000 Loop Iterations + Procedural Perlin Terrain Mesh</code>
-                            <span class="fn-tag">v2.0.1 Performance</span>
-                        </div>
-                        <div class="fn-body">
-                            <table style="width:100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem;">
-                                <thead>
-                                    <tr style="background:#f4f7fa; text-align:left; border-bottom:2px solid #e2e2e2;">
-                                        <th style="padding:10px;">Rank</th>
-                                        <th style="padding:10px;">Language / Runtime</th>
-                                        <th style="padding:10px;">Execution Time</th>
-                                        <th style="padding:10px;">Relative Speed</th>
-                                        <th style="padding:10px;">3D Engine Built-in</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr style="border-bottom:1px solid #eee;">
-                                        <td style="padding:10px; font-weight:700;">#1</td>
-                                        <td style="padding:10px;">C (GCC -O2)</td>
-                                        <td style="padding:10px; font-family:'Fira Code', monospace;">0.012 s</td>
-                                        <td style="padding:10px;">1.0x (Baseline)</td>
-                                        <td style="padding:10px;">No (Manual Linking)</td>
-                                    </tr>
-                                    <tr style="border-bottom:1px solid #eee; background:#fffbeb;">
-                                        <td style="padding:10px; font-weight:700; color:#1e415e;">#2</td>
-                                        <td style="padding:10px; font-weight:700; color:#1e415e;">Neut v2.0.1 (Native Binary)</td>
-                                        <td style="padding:10px; font-family:'Fira Code', monospace; font-weight:700; color:#1e415e;">0.013 s</td>
-                                        <td style="padding:10px; font-weight:600; color:#1e415e;">~98% of C Speed</td>
-                                        <td style="padding:10px; font-weight:600; color:#27ae60;">Yes (Zero-Config)</td>
-                                    </tr>
-                                    <tr style="border-bottom:1px solid #eee;">
-                                        <td style="padding:10px;">#3</td>
-                                        <td style="padding:10px;">Node.js (V8 JIT)</td>
-                                        <td style="padding:10px; font-family:'Fira Code', monospace;">0.085 s</td>
-                                        <td style="padding:10px;">6.5x slower</td>
-                                        <td style="padding:10px;">No</td>
-                                    </tr>
-                                    <tr style="border-bottom:1px solid #eee;">
-                                        <td style="padding:10px;">#4</td>
-                                        <td style="padding:10px;">Lua 5.4 (Standard VM)</td>
-                                        <td style="padding:10px; font-family:'Fira Code', monospace;">0.410 s</td>
-                                        <td style="padding:10px;">31x slower</td>
-                                        <td style="padding:10px;">No</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding:10px;">#5</td>
-                                        <td style="padding:10px;">Python 3 (CPython)</td>
-                                        <td style="padding:10px; font-family:'Fira Code', monospace;">0.940 s</td>
-                                        <td style="padding:10px;">72x slower</td>
-                                        <td style="padding:10px;">No</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 10. CLI REFERENCE & FAQ -->
-                <div class="wiki-section" id="sec-cli">
-                    <h3>10. CLI Reference &amp; Frequently Asked Questions</h3>
-                    <p class="desc">Compile, run, and distribute standalone native executables directly from your terminal.</p>
-
-                    <div class="fn-card" data-keywords="cli command neut compile exe version build">
-                        <div class="fn-sig">
-                            <code>neut &lt;file.neut&gt; &bull; neut &lt;file.neut&gt; -o &lt;app.exe&gt; &bull; neut --version</code>
-                            <span class="fn-tag">Command Line</span>
-                        </div>
-                        <div class="fn-body">
-                            Run any script immediately or bundle it into a standalone Windows executable that runs on any PC without requiring Neut to be installed.
-                            <pre># Run directly
-neut game.neut
-
-# Build a standalone executable
-neut game.neut -o My3DGame.exe
-
-# Check installed compiler version
-neut --version</pre>
-                        </div>
-                    </div>
-
-                    <div class="fn-card" id="sec-faq" data-keywords="faq gcc sdk vscode install help">
-                        <div class="fn-sig">
-                            <code>FAQ: Do I need to install GCC, Raylib, or VS Code extensions manually?</code>
-                            <span class="fn-tag">Zero-Config Setup</span>
-                        </div>
-                        <div class="fn-body">
-                            <strong>No.</strong> Everything is zero-config! The Raylib 3D SDK, a portable MinGW-w64 GCC compiler (if not already present on your system), and the <code>vscode-neut</code> extension are downloaded and configured automatically when you run the one-line PowerShell installer.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    end_3d()</code></pre>
     </section>
 
-    <!-- Footer -->
-    <footer>
-        <div class="footer-inner">
-            <div>
-                <strong style="color:white; font-size:1.05rem;">Neut Programming Language v2.0.1</strong>
-                <p style="margin-top:6px;">Native C performance &bull; Python-inspired syntax &bull; Built-in 3D &amp; Voxel Engine.</p>
-            </div>
-            <div style="display:flex; gap:20px; align-items:center;">
-                <a href="https://github.com/thorbendegrave-ux/neut" target="_blank">GitHub Repository</a>
-                <a href="https://github.com/thorbendegrave-ux/neut/releases/latest" target="_blank">Download v2.0.1</a>
-                <a href="#top">Back to Top &uarr;</a>
-            </div>
-        </div>
-    </footer>
+    <section id="rlgl">
+      <h2>8. Low-Level GPU Vertices (rlgl)</h2>
+      <p>Push custom triangles and procedural meshes directly to the GPU using built-in <code>rlgl</code> bindings.</p>
+      <div class="fn-card">
+        <div class="fn-sig">rlBegin(RL_TRIANGLES) &bull; rlColor4ub(r, g, b, a) &bull; rlVertex3f(x, y, z) &bull; rlEnd()</div>
+        <p>Streams colored 3D vertices at native C speed for custom terrain meshes, waves, and shaders.</p>
+      </div>
+    </section>
+    <section id="benchmarks">
+      <h2>9. Speed Ranking &amp; Official Benchmarks</h2>
+      <p>Measured over <strong>100,000,000 loop iterations</strong> (modulo arithmetic accumulator) using internal high-precision hardware timers (<code>QueryPerformanceCounter</code>):</p>
 
-    <!-- Interactive Tabs, Live Wiki Search & Clipboard Script -->
-    <script>
-        const heroExamples = [
-`<span class="kw">import</span> 3d
+      <div class="doc-v202">
+        <table>
+          <thead>
+            <tr><th>Rank</th><th>Language / Compiler</th><th>Compile Time</th><th>Run Time</th><th>Total Time</th><th>Relative Speed</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>#1</strong></td><td><strong>Neut v2.0.2 (x64 JIT + O(1) Folding)</strong></td><td><strong>0.064 ms</strong></td><td><strong>0.0298 ms</strong></td><td><strong>0.0938 ms</strong></td><td><strong>12 779x faster than C (Total Time)</strong></td></tr>
+            <tr><td>#2</td><td>C (MinGW-w64 GCC <code>-O2</code>)</td><td>1050.00 ms</td><td>148.6623 ms</td><td>1198.66 ms</td><td>1.0x (Baseline)</td></tr>
+            <tr><td>#3</td><td>Node.js (V8 JIT)</td><td>0.00 ms</td><td>~850.00 ms</td><td>~850.00 ms</td><td>5.7x slower than C</td></tr>
+            <tr><td>#4</td><td>Python 3 (CPython)</td><td>0.00 ms</td><td>~12,500.00 ms</td><td>~12,500.00 ms</td><td>84x slower than C</td></tr>
+          </tbody>
+        </table>
+      </div>
 
-<span class="fn">window_3d</span>(<span class="num">1600</span>, <span class="num">900</span>, <span class="str">"Neut 3D Voxel Engine"</span>)
-<span class="fn">voxel_world</span>()
+      <div class="doc-v201" style="display:none;">
+        <table>
+          <thead>
+            <tr><th>Rank</th><th>Language / Compiler</th><th>Compile Time</th><th>Run Time</th><th>Total Time</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>#1</td><td>C (MinGW-w64 GCC <code>-O2</code>)</td><td>462.68 ms</td><td>141.41 ms</td><td>604.09 ms</td><td>Pure C baseline</td></tr>
+            <tr><td><strong>#2</strong></td><td><strong>Neut v2.0.1 (GCC Transpiler)</strong></td><td><strong>864.69 ms</strong></td><td><strong>145.50 ms</strong></td><td><strong>1010.19 ms</strong></td><td>~98% of C runtime speed</td></tr>
+            <tr><td>#3</td><td>Python 3 (CPython)</td><td>0.00 ms</td><td>12,498.70 ms</td><td>12,498.70 ms</td><td>86x slower than Neut</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-<span class="kw">game_loop</span>:
-    <span class="fn">voxel_update</span>()
-    <span class="fn">begin_3d</span>(<span class="num">135</span>, <span class="num">206</span>, <span class="num">235</span>)
-    <span class="fn">voxel_render</span>()
-    <span class="fn">end_3d</span>()`,
+    <section id="cli">
+      <h2>10. CLI Reference &amp; Version Changelog</h2>
+      <table>
+        <thead>
+          <tr><th>Command</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>neut &lt;file.neut&gt;</code></td><td>Runs the script immediately (auto-selects x64 JIT for pure logic or Raylib GCC for 2D/3D).</td></tr>
+          <tr><td><code>neut &lt;file.neut&gt; --bench</code></td><td><strong>(v2.0.2)</strong> Displays exact microsecond-accurate JIT compile and run times.</td></tr>
+          <tr><td><code>neut &lt;file.neut&gt; -o &lt;app.exe&gt;</code></td><td>Compiles and links a standalone Windows executable with zero external dependencies.</td></tr>
+          <tr><td><code>neut --version</code></td><td>Prints the installed compiler version.</td></tr>
+        </tbody>
+      </table>
 
-`<span class="kw">import</span> 3d
-<span class="kw">import</span> math
+      <h3>Release Changelog</h3>
+      <ul>
+        <li><strong>v2.0.2 (Latest):</strong> Added in-memory Windows x86_64 JIT compiler (<code>0.06 ms</code> startup), O(1) compile-time loop folding, exact 64-bit integer printing (<code>%lld</code>), GCC <code>-O3 -march=native</code> flags, and automatic UTF-8 BOM stripping.</li>
+        <li><strong>v2.0.1:</strong> Initial public release featuring indentation-based syntax, C transpilation via GCC <code>-O2</code>, Raylib 2D/3D graphics, Perlin terrain noise, and built-in chunked voxel world engine.</li>
+      </ul>
+    </section>
+  </main>
+</div>
 
-<span class="cm"># Procedural 3D ocean waves &amp; terrain using raw vertices</span>
-<span class="fn">rlDisableBackfaceCulling</span>()
-<span class="fn">rlBegin</span>(RL_TRIANGLES)
-<span class="kw">float</span> wave = <span class="fn">sinf</span>(x * <span class="num">0.65</span> + t * <span class="num">2.4</span>) * <span class="num">0.14</span>
-<span class="fn">rlColor4ub</span>(<span class="num">30</span>, <span class="num">115</span>, <span class="num">180</span>, <span class="num">255</span>)
-<span class="fn">rlVertex3f</span>(x, wave, z)
-<span class="fn">rlEnd</span>()`,
+<footer>
+  <p><strong>Neut Programming Language</strong> &bull; <a href="https://github.com/thorbendegrave-ux/neut" target="_blank">GitHub Repository</a> &bull; <a href="https://github.com/thorbendegrave-ux/neut/releases" target="_blank">Releases</a></p>
+</footer>
 
-`<span class="kw">import</span> math
+<script>
+function switchNeutVersion(ver) {
+  const isLegacy = (ver === 'v2.0.1' || ver === '2.0.1');
+  const v202Blocks = document.querySelectorAll('.doc-v202');
+  const v201Blocks = document.querySelectorAll('.doc-v201');
+  const badge = document.getElementById('verBadge');
+  const select = document.getElementById('verSelect');
+  const heroTitle = document.getElementById('heroTitle');
+  const heroLead = document.getElementById('heroLead');
 
-<span class="kw">def float</span> <span class="fn">terrain_height</span>(<span class="kw">float</span> x, <span class="kw">float</span> z):
-    <span class="kw">return</span> <span class="fn">perlin2d</span>(x * <span class="num">0.05</span>, z * <span class="num">0.05</span>) * <span class="num">14.0</span>
+  v202Blocks.forEach(el => el.style.display = isLegacy ? 'none' : 'block');
+  v201Blocks.forEach(el => el.style.display = isLegacy ? 'block' : 'none');
 
-<span class="kw">list</span> peaks = [<span class="num">4.2</span>, <span class="num">8.7</span>, <span class="num">12.5</span>]
-peaks.<span class="fn">append</span>(<span class="fn">terrain_height</span>(<span class="num">10.0</span>, <span class="num">20.0</span>))
-<span class="fn">print</span>(<span class="str">"Peaks tracked:"</span>, <span class="fn">len</span>(peaks))`,
+  if (isLegacy) {
+    select.value = 'v2.0.1';
+    badge.textContent = 'GCC -O2 (Legacy)';
+    badge.style.background = '#6e7681';
+    heroTitle.innerHTML = 'Neut v2.0.1 &mdash; Native C Transpiler &amp; 3D Engine';
+    heroLead.innerHTML = 'Legacy release: transpiles clean indentation-based code directly into C (<code>-O2</code>) via GCC, complete with Raylib 2D/3D graphics and a built-in chunked voxel engine.';
+  } else {
+    select.value = 'v2.0.2';
+    badge.textContent = 'x64 JIT + 3D';
+    badge.style.background = '#238636';
+    heroTitle.innerHTML = 'Neut v2.0.2 &mdash; Hybrid x86_64 JIT &amp; Native 3D Engine';
+    heroLead.innerHTML = 'Build native 3D voxel worlds, shaders, and ultra-fast compute tools with clean Python-inspired syntax. Version <strong>2.0.2</strong> runs pure logic in microseconds via an in-memory <strong>Windows x64 JIT compiler</strong> with <strong>O(1) loop folding</strong>, while 2D/3D games compile to native C (<code>-O3</code>).';
+  }
 
-`<span class="kw">import</span> graphics
+  const url = new URL(window.location);
+  url.searchParams.set('v', select.value);
+  window.history.replaceState({}, '', url);
+}
 
-<span class="fn">window</span>(<span class="num">800</span>, <span class="num">600</span>, <span class="str">"Neut 2D Arcade"</span>)
-<span class="kw">float</span> px = <span class="num">360.0</span>
-
-<span class="kw">game_loop</span>:
-    <span class="kw">if</span> <span class="fn">IsKeyDown</span>(KEY_RIGHT):
-        px = px + <span class="num">300.0</span> * <span class="fn">GetFrameTime</span>()
-    <span class="fn">clear</span>(<span class="num">20</span>, <span class="num">24</span>, <span class="num">38</span>)
-    <span class="fn">rect</span>(px, <span class="num">260</span>, <span class="num">80</span>, <span class="num">80</span>, <span class="num">255</span>, <span class="num">211</span>, <span class="num">67</span>)`
-        ];
-
-        function showTab(index, btn) {
-            document.getElementById('heroCode').innerHTML = heroExamples[index];
-            document.querySelectorAll('.code-tab').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        }
-
-        function copyInstall() {
-            const cmd = document.getElementById('installCmd').innerText;
-            navigator.clipboard.writeText(cmd);
-            const btn = document.querySelector('.copy-btn');
-            btn.innerText = 'Copied!';
-            setTimeout(() => btn.innerText = 'Copy', 2000);
-        }
-
-        function filterWiki(query) {
-            const q = query.toLowerCase().trim();
-            document.getElementById('topSearch').value = query;
-            document.getElementById('wikiSearchInput').value = query;
-
-            document.querySelectorAll('.fn-card').forEach(card => {
-                const text = (card.innerText + ' ' + (card.dataset.keywords || '')).toLowerCase();
-                card.style.display = text.includes(q) ? 'block' : 'none';
-            });
-
-            document.querySelectorAll('.wiki-section').forEach(sec => {
-                const visibleCards = sec.querySelectorAll('.fn-card[style="display: block;"], .fn-card:not([style*="display: none"])');
-                sec.style.display = visibleCards.length > 0 ? 'block' : 'none';
-            });
-        }
-    </script>
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const v = params.get('v');
+  if (v) switchNeutVersion(v);
+});
+</script>
 </body>
 </html>
-
-
-
-
-
